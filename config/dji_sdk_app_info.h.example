@@ -1,0 +1,20 @@
+#ifndef BLADEHAWK_DJI_SDK_APP_INFO_H
+#define BLADEHAWK_DJI_SDK_APP_INFO_H
+
+/*
+ * Safe template for DJI Payload SDK on Manifold 3.
+ *
+ * Copy this file to config/dji_sdk_app_info.h. The destination is ignored by
+ * Git and must use mode 0600 on macOS/Linux. Never place a real key, license,
+ * developer account, token, or password in this versioned example file.
+ * Only use credentials that have been rotated/reissued after any exposure.
+ */
+
+#define USER_APP_NAME              "Envision Design"
+#define USER_APP_ID                "191489"
+#define USER_APP_KEY               "REPLACE_WITH_ROTATED_DJI_APP_KEY"
+#define USER_APP_LICENSE           "REPLACE_WITH_ROTATED_DJI_APP_LICENSE"
+#define USER_DEVELOPER_ACCOUNT     "REPLACE_WITH_ROTATED_DJI_DEVELOPER_ACCOUNT"
+#define USER_BAUD_RATE             "460800"
+
+#endif /* BLADEHAWK_DJI_SDK_APP_INFO_H */

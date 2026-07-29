@@ -1,0 +1,16 @@
+# Keep repository text stable across macOS, Linux, and Windows.
+* text=auto
+
+*.sh text eol=lf
+*.c text eol=lf
+*.h text eol=lf
+*.cpp text eol=lf
+*.hpp text eol=lf
+*.md text eol=lf
+*.json text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+
+*.pdf binary
+*.mp4 binary
+*.dpk binary

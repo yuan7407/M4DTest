@@ -1,0 +1,52 @@
+# macOS / Windows / editor
+.DS_Store
+Thumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+.vscode/
+.idea/
+.vs/
+*.swp
+*~
+
+# Local DJI credentials and secrets
+.env
+.env.*
+!.env.example
+config/dji_sdk_app_info.h
+config/*.local.*
+*.pem
+*.key
+*.p12
+*.token
+
+# DJI SDK and proprietary local reference material
+/vendor/Payload-SDK/
+/妙算3-厂家工具包/
+
+# Build and package outputs
+/build/
+/out/
+/dist/
+cmake-build-*/
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+Makefile
+*.o
+*.a
+*.so
+*.dpk
+
+# Runtime artifacts
+/logs/
+/data/
+*.log
+core
+core.*
+
+# Local tool state
+.cache/
+.tmp/
+/.kiro/pet/
+CMakeUserPresets.json
