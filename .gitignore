@@ -1,5 +1,6 @@
 # macOS / Windows / editor
 .DS_Store
+._*
 Thumbs.db
 Desktop.ini
 $RECYCLE.BIN/
@@ -22,6 +23,7 @@ config/*.local.*
 
 # DJI SDK and proprietary local reference material
 /vendor/Payload-SDK/
+/psdk.tar.gz
 /妙算3-厂家工具包/
 
 # Build and package outputs
