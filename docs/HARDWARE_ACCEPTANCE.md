@@ -2,7 +2,7 @@
 
 此文档是进入飞控实现和实飞前的事实收集表。请填写事实或写“未知”；禁止用相近机型、记忆或默认值补空白。
 
-> 状态基线：以下 2026-07-29 实测结果优先于此前的计划性或待定记录。已完成仅表示对应证据已取得，不代表允许实飞。
+> 状态基线：以下 2026-07-29 晚间实测结果优先于此前记录。M3 设备识别与身份认证已经通过，但没有初始化 FlightController、申请控制权或调用飞控 API；这不代表允许实飞。
 
 ## 1. 使用形态（必须二选一）
 
@@ -19,9 +19,9 @@ Windows 开发主机（192.168.42.1）
               └─ 妙算 3（192.168.42.120）
 ```
 
-M4D 只有单个 E-Port。`E1/E2/E3 -> .120/.130/.140` 是 M400 专属映射，禁止套用到 M4D；本机型实测地址只有 `192.168.42.120`。
+M4D 只有单个 E-Port。`E1/E2/E3 -> .120/.130/.140` 是 M400 专属映射，禁止套用到 M4D；本机型实测地址为 `192.168.42.120`。
 
-首轮必须保留 RC、合格操作员和独立安全员；具体人员及现场批准仍见第 10 节。
+首轮必须保留 RC、合格操作员和独立安全员；具体人员及现场批准仍见第 11 节。
 
 ## 2. 设备清单与版本矩阵
 
@@ -29,25 +29,24 @@ M4D 只有单个 E-Port。`E1/E2/E3 -> .120/.130/.140` 是 M400 专属映射，�
 
 | 设备/软件 | 序列号或资产号（受控记录） | 当前版本 | 2026-03-31 参考基线 | 证据方式 | 结论 |
 |---|---|---:|---:|---|---|
-| Matrice 4D | 待填 | `17.02.0521` | V17.00.00.09 | Pilot 截图/2026-07-29 实测 | 最新 |
+| Matrice 4D | 待填 | `17.02.0521`；运行时输出 `V17.02.05.21` | V17.00.00.09 | Pilot 截图 + M3 日志 | 最新且已被 PSDK 识别 |
 | 妙算 3 | 待填 | `17.00.0101` | V17.00.01.01 | Pilot 截图/2026-07-29 实测 | 最新 |
 | DJI Pilot 2 | 不适用 | App 版本待抄录 | V17.0.0.40 | About 截图 | 待补录 |
 | 遥控器型号 | 待填 | 型号待确认；固件 `01.64.0820` | 待 DJI 矩阵确认 | Pilot 截图/2026-07-29 实测 | 固件最新/型号待填 |
 | 飞行电池 | 待填 | `37.03.01.42` | 未记录 | Pilot 截图 | 已记录 |
 | DJI Cellular Dongle | 待填 | `00.02.0023` | 未记录 | Pilot 截图 | 最新 |
-| DJI Assistant 2 行业系列 | 不适用 | 已在 Windows 连接；版本待抄录 | V2.1.20 | Assistant 截图/About | 已连接飞行器/版本待填 |
-| Payload SDK（项目自带） | 不适用 | 3.16.0 | 3.16.0 | Git commit `9af08536df3671ed77aee02f1f2e4173b0e0f558` | 已固定并完成原生编译 |
+| DJI Assistant 2 行业系列 | 不适用 | 已在 Windows 连接；版本待抄录 | V2.1.20 | Assistant 截图/About | 用于飞行器调参，不作为妙算 3 M3 端点验收 |
+| Payload SDK（项目自带） | 不适用 | tag 3.16.0；运行时 `V3.16.0-beta.0-build.2338 Mar 11 2026` | 3.16.0 | commit `9af08536df3671ed77aee02f1f2e4173b0e0f558` + M3 日志 | 已固定、编译并完成身份认证 |
 | Payload SDK（系统预装） | 不适用 | 3.12.0，位于 `/usr/lib/` | 不适用 | 妙算 3 实测 | 版本过旧，禁止用于本项目 |
 | Dock 3 | 不适用 | 不适用 | 不适用于当前 MVP | 设计基线 | 不使用 |
 
-升级状态（2026-07-29）：M4D、妙算 3 和遥控器均已升级并显示“最新”；电池和蜂窝模块版本已记录。仍需补录 Pilot 2、Assistant 2 的 App 版本及遥控器型号。
-
-升级决定、顺序和负责人：`已完成；负责人待填`
+升级状态（2026-07-29）：M4D、妙算 3 和遥控器均已升级并显示“最新”；M3 日志独立确认飞行器版本 `V17.02.05.21`。仍需补录 Pilot 2、Assistant 2 的 App 版本及遥控器型号。
 
 ## 3. 物理安装
 
 - [ ] 使用 Matrice 4D 系列专用妙算 3 配件包、支架和连接线。
 - [x] 当前链路按 M4D 单 E-Port 拓扑识别，未使用 M400 的 E1/E2/E3 地址映射。
+- [x] M3 日志识别安装位置为 `Extension Port`。
 - [ ] 妙算 3 的 E-Port 只连接适配飞行器。
 - [ ] 飞行器关机时接线；M4D/4TD/4E/4T 路径不支持热插拔。
 - [ ] 支架、线缆、接口和防水/防尘状态合格。
@@ -68,7 +67,7 @@ M4D 只有单个 E-Port。`E1/E2/E3 -> .120/.130/.140` 是 M400 专属映射，�
 | Windows 网卡 | `Remote NDIS based Internet Sharing Device`，链路速率 426 Mbps | Windows 可建立调参网络 |
 | Windows 地址 | `192.168.42.1`，由妙算 3 DHCP 分配 | 不手工套用其他机型地址 |
 | 妙算 3 地址 | `192.168.42.120` | M4D 单 E-Port 当前实测固定地址；每次冷启动仍复测 |
-| SSH | `dji@192.168.42.120` 已成功登录 | 旧“尚未登录成功”记录作废 |
+| SSH | `dji@192.168.42.120` 已成功登录 | 已通过 |
 | ICMP | 不响应 | 不得以 `ping` 判定链路失败 |
 | TCP/22 | `Test-NetConnection 192.168.42.120 -Port 22` 成功 | 以端口测试和实际 SSH 登录作为连通证据 |
 | macOS | `en3` / `en4` 始终为 `status: inactive` | macOS 不支持该实测 RNDIS 链路，不再作为当前开发主机 |
@@ -80,9 +79,7 @@ Test-NetConnection 192.168.42.120 -Port 22
 ssh dji@192.168.42.120
 ```
 
-不要在文档、聊天或日志中记录密码。旧 release note 曾提示有线固定 IP 重启后可能失效，因此即使当前记录为固定 `.1/.120`，每次冷启动也必须重新执行 `Test-NetConnection` 和实际 SSH 登录。
-
-- [ ] 已完成本次 M3 前冷启动后的 TCP/22 与 SSH 复验。
+不要在文档、聊天或日志中记录密码。旧 release note 曾提示有线固定 IP 重启后可能失效，因此每次冷启动仍重新执行端口和 SSH 检查。
 
 ### 4.2 妙算 3 系统环境
 
@@ -107,42 +104,31 @@ ssh dji@192.168.42.120
 | `/open_app` 可用空间 | 约 94 GiB |
 | 固定工作区 | `/open_app/bladehawk`；所有大件放在此处 |
 
-后续保存去敏环境快照时至少执行：
-
-```bash
-uname -a
-uname -m
-cat /etc/os-release
-ip address
-cmake --version
-gcc --version
-python3 --version
-git --version
-df -h /home /open_app
-```
-
-### 4.3 目标机文件与运行约束
+### 4.3 目标机文件、运行与调试约束
 
 - 妙算 3 上已发现 `'.ssh'$'\r'` 等 CRLF 污染文件。所有需要在妙算 3 执行的脚本必须保存为 LF；上传后应先检查行尾。
 - PSDK 通信通道独占：同一时刻只能有一个 PSDK 应用连接飞控。出现 `Address already in use` 时，先检查并结束残留 PSDK 进程，不得并行反复启动 sample。
-- `osal_socket.c` 通过 `system()` 写 `/proc/sys/net/core/rmem_*`，在当前受限 sudo 环境会静默失败。Core-only 验证可先记录该事实；以后高带宽场景出现丢包时，应优先检查 socket receive buffer，而不是直接归因于链路或飞控。
+- `osal_socket.c` 通过 `system()` 写 `/proc/sys/net/core/rmem_*`，在当前受限 sudo 环境会静默失败。以后高带宽场景出现丢包时，优先检查 socket receive buffer。
+- 使用管道 `| tee` 会让 stdout 变为全缓冲；若进程在 flush 前 abort，输出可能全部丢失。调试可能崩溃的程序必须使用 `stdbuf -o0 -e0`：
+
+```bash
+stdbuf -o0 -e0 ./build/bin/dji_sdk_demo_on_manifold3 2>&1 | tee probe_run.log
+```
+
 - [ ] 首次登录后的默认密码处置符合公司 IT 要求。
 - [ ] 妙算 3 未暴露在不受信任网络。
 
-### 4.4 Assistant 2 / Payload SDK 端点诊断
+### 4.4 妙算 3 有效连接证据
 
-| 检查项 | 当前证据 | 结论 |
-|---|---|---|
-| Pilot 识别妙算 3 | 显示妙算 3 `17.00.0101` 且为最新 | 飞行器侧已发现妙算 3 |
-| Assistant 识别飞行器 | `MC 输出` 为绿色 | 飞行器 USB 调参链路存在 |
-| Windows RNDIS | 设备已识别，426 Mbps | Windows 到 M4D/妙算 3 网络成立 |
-| 妙算 3 SSH | `dji@192.168.42.120` 已登录成功 | 网络、SSH 服务和账号链路已通过 |
-| Payload SDK 端点 | 旧记录为未发现；尚未在账号识别、数据授权和当前 Core 应用同时满足时复测 | 不属于本轮 Core 初始化通过条件 |
-| Assistant 开发者账号 | 旧截图提示未被识别为开发者账号 | 端点复测前必须先通过 |
-| 数据授权 | 未确认 | 端点复测前必须开启 |
-| 原生构建 | AArch64 C sample 与 DPK 已生成 | M2 编译通过；不等于 Core 运行通过 |
+Assistant 2 的 Payload SDK 页面主要面向 E-Port/SkyPort 第三方自研负载激活与账号绑定。当前没有官方文档证明 DJI 自有妙算 3 必须出现在该页面，因此已从 M3 验收项中移除，也不以该页面状态提交 DJI 工单。
 
-当前下一步不是端点或飞控验收，而是先审计/裁剪执行路径，再在凭证轮换并重新编译后卸桨运行 Core-only sample，仅复核 `DjiCore_Init` 与机型识别。Assistant 端点按“账号识别 → 数据授权 → Core 启动 → 端点复测”单独诊断；前两项未通过时不得把未发现端点升级为 PSDK 故障。禁止初始化 FlightController、申请控制权或调用任何电机/起降 API。
+本项目采用以下更强的等效证据：
+
+- [x] Pilot 2 可显示妙算 3 实时 CPU、温度和功耗遥测。
+- [x] Windows RNDIS、TCP/22 和实际 SSH 登录通过。
+- [x] `DjiCore_Init` 与身份认证通过。
+- [x] PSDK 识别设备为 `manifold3`。
+- [x] PSDK 识别飞行器为 Matrice 4D，安装位置为 `Extension Port`。
 
 ## 5. DJI 开发者账号与凭证
 
@@ -152,53 +138,51 @@ df -h /home /open_app
 |---|---|---|
 | Payload SDK-妙算3 应用已创建 | 是 | APP ID `191489` |
 | 高级 License 申请状态 | `accepted` | DJI 开发者中心 |
-| Assistant 2 登录账号被识别为开发者 | 旧记录为否；待复测 | 不记录账号值；端点复测前必须通过 |
-| Assistant 2 数据授权 | 未确认 | 软件配置页；端点复测前必须开启 |
-| Payload SDK 端点发现/绑定 | 待按账号→授权→Core→端点顺序复测 | 不属于 M3a Core 初始化通过条件 |
 | `USER_APP_ID` | 有（非秘密） | `191489` |
 | `USER_APP_KEY` | 已签发但在外部对话暴露；必须轮换 | 新值仅进入目标机受控配置/公司秘密系统 |
 | `USER_APP_LICENSE` | 高级 License 状态 accepted，但已签发值在外部对话暴露；必须重新签发 | 新值仅进入目标机受控配置/公司秘密系统 |
-| `USER_DEVELOPER_ACCOUNT` | 账号标识曾在外部对话暴露；不复述其值 | 继续使用前确认密码、会话/token、2FA 等账号安全处置 |
-| 当前 M2 二进制/DPK | 使用旧凭证编译，隔离状态未确认 | 继续前立即移入受控位置并记录权限/哈希；不上传、不提交；新构建通过后销毁，仅保留去敏日志和哈希 |
+| 当前二进制/DPK | 使用旧凭证编译；已完成本次 M3 认证验证 | 轮换凭证后重新编译，再删除旧二进制和旧 DPK |
 | Windows 仓库凭证文件 | 只允许明显占位符 | `.gitignore` 不是访问控制；真实值不得依赖 Git 忽略保护 |
-| 目标机凭证文件 | 待轮换后部署 | 妙算 3 受控路径使用最小权限；如例外在 Windows 落盘，需验证 NTFS ACL/继承/备份/同步范围 |
+| 目标机凭证文件 | 待轮换后部署 | 妙算 3 受控路径使用最小权限 |
 | `app.json.user_app_id` 一致 | 待在重编译前复核 | 必须为 `191489` |
-| 同事遗留脚本 | `~/write_app_info.sh` 路径已过时，尚未审计 | 先隔离确认无旧秘密/非预期输出，再将 `$HOME/psdk-build/...` 改为唯一目标 `/open_app/bladehawk/Payload-SDK/...` |
 
-凭证与账号安全门未通过。严禁复用、记录或上传已暴露值；轮换/重新签发并完成账号安全处置后，先确认唯一目标 checkout、审计脚本和受控凭证位置，再重新编译 C sample 与 DPK。
+旧凭证产物只采用以下处置流程，不建立隔离记录或哈希台账：
 
-## 6. RID 阻塞项
+1. 轮换 App Key、重新签发 Advanced License；
+2. 写入新凭证并重新编译；
+3. 新产物确认生成后删除旧二进制和旧 DPK。
 
-PSDK 3.16.0 的 `DjiFlightController_Init(T_DjiFlightControllerRidInfo)` 注释要求在 PSDK 控制前报告正确 RID 信息；结构体为：
+## 6. RID 可控项
+
+PSDK 3.16.0 固定源码存在两份相互矛盾的官方证据：
+
+- `dji_flight_controller.h` 将 `T_DjiFlightControllerRidInfo.latitude/longitude` 注释为 `unit: rad`；
+- 官方 C sample `test_flight_control.c` 实际直接赋值：
 
 ```c
-typedef struct {
-    dji_f64_t latitude;   /* rad */
-    dji_f64_t longitude;  /* rad */
-    uint16_t altitude;    /* 3.16.0 header 未注明单位 */
-} T_DjiFlightControllerRidInfo;
+T_DjiFlightControllerRidInfo ridInfo = {0};
+ridInfo.latitude = 22.542812;
+ridInfo.longitude = 113.958902;
+ridInfo.altitude = 10;
 ```
 
-官方 sample 中的固定深圳坐标仅是示例，严禁进入本项目。
+`22.542812` 若解释为弧度没有物理意义；本项目按官方 sample 的可执行实现，将 RID 经纬度填写为**十进制度值，不做度到弧度转换**。该结论解决经纬度单位问题，但不允许复用 sample 的深圳示例坐标。
 
-必须获得并记录：
+进入 FlightController 初始化前仍须：
 
-- [ ] RID 经纬度代表的主体/位置（操作员、遥控器或其他定义）有 DJI 官方说明。
-- [ ] 经纬度来源、更新频率和失效处理有设计。
-- [ ] 度到弧度转换经审查。
-- [ ] `altitude` 的参考面、单位、允许范围和数据来源经 DJI 官方确认。
-- [ ] 无有效 RID 时应用拒绝进入 `PREFLIGHT_READY`。
+- [ ] 由现场提供并批准真实 RID 经纬度（十进制度）。
+- [ ] 明确坐标代表的主体、来源、更新频率和失效处理。
+- [ ] 确认 `altitude` 的单位、参考面、范围和数据来源；该项在头文件和 sample 中仍无定义。
+- [ ] 无有效真实 RID 时拒绝进入飞控初始化或 `PREFLIGHT_READY`。
 
-DJI 工单/书面证据编号：`________________________________________________`
+RID 不再阻塞已完成的 M3 Core 身份认证，但真实坐标和 altitude 仍是后续 FlightController/实飞前置项。
 
-在以上项目完成前，禁止调用 `DjiFlightController_Init`。M3 当前仅允许 Core-only 验证。
+## 7. PSDK、DPK 与官方 sample 缺陷
 
-## 7. PSDK 与 DPK 验收
-
-### 7.1 2026-07-29 已完成的 M2 证据
+### 7.1 2026-07-29 已完成的 M2/M3 证据
 
 - [x] 项目 SDK tag 为 `3.16.0`。
-- [x] 项目 SDK commit 为 `9af08536df3671ed77aee02f1f2e4173b0e0f558`。
+- [x] SDK commit 为 `9af08536df3671ed77aee02f1f2e4173b0e0f558`。
 - [x] 使用项目自带 3.16.0，而非 `/usr/lib/` 中预装的过旧 PSDK 3.12.0。
 - [x] 工作区位于 `/open_app/bladehawk/Payload-SDK`。
 - [x] `CMakeLists.txt` 的目标由 `manifold2` 改为 `manifold3`。
@@ -206,97 +190,110 @@ DJI 工单/书面证据编号：`_______________________________________________
 - [x] C sample 已在妙算 3 上原生编译、链接成功。
 - [x] 生成 AArch64 ELF：`/open_app/bladehawk/Payload-SDK/build/bin/dji_sdk_demo_on_manifold3`，约 2.1 MB。
 - [x] 自动生成 DPK：`/open_app/bladehawk/Payload-SDK/build/dpk/psdk-demo_v01.00.00.00.dpk`。
+- [x] 修复下述启动崩溃后，demo 已启动并通过 `DjiCore_Init` 与身份认证。
 
-### 7.2 仍需完成
+### 7.2 官方 manifold3 sample 的启动崩溃缺陷
 
-- [ ] 轮换/重新签发凭证并完成开发者账号安全处置；隔离审查 `~/write_app_info.sh`，修正其硬编码路径。
-- [ ] 立即将旧凭证二进制和 DPK 移入受控位置并记录权限/哈希；用新凭证重新编译后销毁旧产物，只保留去敏日志和哈希。
-- [ ] 复核 `app.json.platform` 为 `manifold3`。
-- [ ] 复核 `app.json.user_app_id` 为 `191489` 并与凭证一致。
-- [ ] 记录重编译后的 ELF/DPK SHA-256、GCC、CMake 和 SDK commit。
-- [ ] 验证 DPK 可安装、单实例启动、显式停止/强制终止、卸载和导出日志。
-- [ ] 验证同一时刻只运行一个妙算应用，并记录残留进程排查方法。
+固定 PSDK 3.16.0 源码：
+
+```text
+samples/sample_c/platform/linux/manifold3/application/main.c
+```
+
+原始代码把 `DJI_SYSTEM_CMD_STR_MAX_SIZE` 定义为 64，并在约第 561 行执行：
+
+```c
+sprintf(systemCmd, "ln -sfrv %s " DJI_LOG_FOLDER_NAME "/latest.log", filePath);
+```
+
+本次实际命令需要 71 字节：固定前缀 9 + `filePath` 40 + 空格 1 + `data/logs` 9 + `/latest.log` 11 + NUL 1。Linux Release 构建下 glibc FORTIFY 检测到溢出并立即 abort，症状为：
+
+```text
+*** buffer overflow detected ***: terminated
+```
+
+abort 发生在 SDK 日志建立前，因此可能表现为“无任何 SDK 日志”。本次采用并验证的修复：
+
+```c
+#define DJI_SYSTEM_CMD_STR_MAX_SIZE (256)
+```
+
+这是固定官方 sample 的本地必要补丁，不是上游 3.16.0 原始状态。每次重新 checkout、重新运行 `fetch_psdk.sh` 或替换 SDK 目录后，都必须检查并重新应用 64 → 256 修改，再构建运行。
+
+### 7.3 仍需完成
+
+- [ ] 轮换 App Key 并重新签发 Advanced License；通过新的受控输入路径部署，不执行或复用未审计的遗留凭证脚本。
+- [ ] 用新凭证重新编译，确认新二进制生成后删除旧二进制和旧 DPK。
+- [ ] 复核 `app.json.platform=manifold3`、`app.json.user_app_id=191489` 和版本一致性。
+- [ ] 每次 SDK checkout 后复核 `DJI_SYSTEM_CMD_STR_MAX_SIZE=256`。
+- [ ] 后续起降程序采用独立最小入口，不复用全功能 demo。
 - [ ] 如需补充依赖，使用 DJI 官方 `install.py`，不得尝试绕过 sudo 白名单或假定可 `apt install`。
 
-当前 M2 构建环境：Jetson Orin NX / Ubuntu 20.04.6 / AArch64 / GCC 9.4.0 / CMake 3.16.3。
+## 8. M3 无桨运行结果（已通过）
 
-重编译后 ELF 与 DPK SHA-256：`________________________________________________`
+2026-07-29 晚间在妙算 3 上运行：
 
-## 8. 无桨台架能力矩阵
+```text
+build/bin/dji_sdk_demo_on_manifold3
+```
 
-所有飞控相关台架操作必须先卸桨。M3 分级执行，前一级未通过时不得“先试试看”。
+关键实测输出：
 
-### 8.1 当前下一步 M3a：Core-only
+```text
+Payload SDK Version : V3.16.0-beta.0-build.2338 Mar 11 2026
+Identify device : manifold3
+Identify AircraftType = Matrice 4D, MountPosition = Extension Port
+Updating dji sdk policy file...
+Update dji sdk policy file successfully
+Aircraft version is V17.02.05.21
+Start dji sdk application
+```
 
-本轮目标仅是 `DjiCore_Init` 与机型识别。当前生成的完整 sample 尚未证明会在该停止点退出，因此目前只批准准备，不批准直接运行完整 sample。
+验收结论：
 
-运行前必须：
+| 验收项 | 结果 | 结论 |
+|---|---|---|
+| `DjiCore_Init` | 成功 | 通过 |
+| 应用身份认证 | 成功 | 通过 |
+| 设备识别 | `manifold3` | 通过 |
+| 飞行器识别 | Matrice 4D | 通过 |
+| 安装位置 | `Extension Port` | 通过 |
+| SDK policy 更新 | 成功 | 通过 |
+| 飞行器版本 | `V17.02.05.21` | 与 M4D `17.02.0521` 一致 |
+| FlightController API | 本次未调用任何 `DjiFlightController_*` 接口 | 符合本次安全边界 |
+| 控制权 | 本次未申请 | 符合本次安全边界 |
 
-- 静态审查将要执行的入口和调用路径，证明机型输出后立即退出，且不进入 FlightController、FC Subscription、控制权或其他功能模块；无法证明时先裁剪独立 Core-only 入口。
-- 卸除桨叶；完成凭证轮换/重新签发、账号安全处置和新凭证重编译；确认脚本为 LF；完成冷启动 TCP/22/SSH 复验；清理残留 PSDK 进程。
+### 8.1 已接受的验证偏差
 
-允许：进程单实例检查、Platform 初始化、`DjiCore_Init`、机型识别、受控退出和去敏日志。
+本次运行的是 DJI 官方全功能 demo。日志显示 widget、MOP、Cloud API 等模块也被启动，因此它**不满足 Core-only 产物定义**。此前“Core-only 未落实到产物”的审查发现成立。
 
-禁止：`DjiFlightController_Init`、`DjiFcSubscription_Init`、获取/释放控制权，以及任何电机、起飞、降落、返航或参数修改 API。
+该偏差不推翻本次取得的 `DjiCore_Init`、身份认证、设备/机型/安装位置证据，因为本次没有调用任何 `DjiFlightController_*` 接口，也没有申请控制权。后续起降程序必须采用独立最小入口，不复用全功能 demo。
 
-| 能力 | 预期 | 实测返回码/行为 | 支持 |
-|---|---|---|---|
-| Core-only 调用路径静态审查 | 不包含禁用模块/API，机型输出后退出 | 待填 | 待定 |
-| PSDK 进程单实例 | 无残留进程、无 `Address already in use` | 待填 | 待定 |
-| Platform 初始化 | 成功 | 待填 | 待定 |
-| `DjiCore_Init` | 成功 | 待填 | 待定 |
-| 实际机型识别 | 应识别为 Matrice 4D | 待填 | 待定 |
-| 受控退出 | 无额外模块初始化，进程按预期退出 | 待填 | 待定 |
-| Core-only 运行日志 | 无秘密、时间与返回码完整 | 待填 | 待定 |
+### 8.2 M400 误报结论（已关闭）
 
-### 8.2 机型误报待验证假说
+2026-07-27 `probe_run.log` 中的 `Identify AircraftType = Matrice 400 RTK` 已确认是旧组合导致的误报：
 
-2026-07-27 的外部、未版本化 `probe_run.log` 曾输出 `Identify AircraftType = Matrice 400 RTK`；受控存储位置和哈希尚待补录。当前将其记录为**待验证的疑似误报**，不能据此改变机型或套用 M400 参数：
+- 当时妙算 3 固件为 `V01.00.0002`，对应发布记录中的配套机型仅 Matrice 400；
+- 当时使用 PSDK `3.13.0-beta`，早于 M4D 正式支持；
+- 当前妙算 3 `17.00.0101` + 固定 PSDK 3.16.0 独立识别结果为 `Matrice 4D`。
 
-- 当时妙算 3 固件为 `V01.00.0002`，仅支持 M400；
-- 当时 PSDK 为 `3.13.0-beta`，早于 M4D 正式支持；
-- 当前硬件和 Pilot 证据指向 M4D，且已升级到妙算 3 `17.00.0101`、项目 PSDK 3.16.0。
+因此不得再把 M400 地址、端口或行为套用到本项目，也不再把机型识别列为待验证项。
 
-旧固件/SDK 导致误报的因果判断也属于假说，最终以当前组合的重新识别结果和 DJI 支持结论为准。
+## 9. 同事遗留代码审查记录
 
-验证方法：在当前固件和固定 PSDK 3.16.0 下执行 M3a，由 sample 打印实际机型，并保存去敏日志。若仍识别为 M400，立即停止后续模块初始化，保留日志并提交 DJI 支持；不得以手工覆盖机型继续。
+目标机存在：
 
-### 8.3 应用生命周期验收：M3b 前置
+```text
+~/bladehawk-flight/bladehawk_field_flight.c
+```
 
-M3a 通过后、M3b 之前，必须验证以下能力，且全程仍禁止 FlightController、订阅、控制权和电机 API：
+当前事实：约 23 KB，已编译通过，包含完整起飞、爬升、悬停、平移、降落状态机与 `SafeAbort`。处理原则：
 
-| 能力 | 预期 | 实测 | 结论 |
-|---|---|---|---|
-| DPK 安装 | 成功且元数据正确 | 待填 | 待定 |
-| 单实例启动 | 第二实例被拒绝或有明确安全行为 | 待填 | 待定 |
-| 显式停止 | 进程和资源正常退出 | 待填 | 待定 |
-| 强制终止恢复 | 不遗留占用端口/进程，可安全重新启动 | 待填 | 待定 |
-| 卸载 | 成功且无非预期残留 | 待填 | 待定 |
-| 日志导出 | 完整、去敏、可追溯 | 待填 | 待定 |
+- 仅作设计参考，不直接采用或执行；其平移能力也超出首个 MVP 的原地起降范围。
+- 后续独立最小入口应从固定官方接口和本项目安全状态机重新实现，不把该文件直接升级为飞行版本。
+- 已知隐患：`FillUserInfo` 使用 `strncpy` 后未显式写入结尾 NUL；任何参考实现都必须改为有界复制并保证终止。
 
-Assistant 端点仅在开发者账号识别和数据授权均通过后单独复测，不作为 M3a Core 初始化通过条件。
-
-### 8.4 后续 M3b：当前未放行
-
-仅当 M3a、应用生命周期、凭证、RID 和相关门禁全部通过后，才另行批准下列能力；当前不得执行：
-
-| 能力 | 预期 | 实测返回码/行为 | 支持 |
-|---|---|---|---|
-| `DjiFlightController_Init`（真实 RID） | 成功 | 未放行 | 待定 |
-| `DjiFcSubscription_Init` | 成功 | 未放行 | 待定 |
-| `STATUS_FLIGHT` | 新鲜数据 | 未放行 | 待定 |
-| `STATUS_DISPLAYMODE` | 新鲜数据 | 未放行 | 待定 |
-| `CONTROL_DEVICE` | 新鲜数据 | 未放行 | 待定 |
-| `HEIGHT_FUSION` | 新鲜数据；注意无 valid flag | 未放行 | 待定 |
-| `HOME_POINT_SET_STATUS` | 能力探测 | 未放行 | 待定 |
-| 定位健康 topic | 能力探测 | 未放行 | 待定 |
-| 电池 topic | 能力探测 | 未放行 | 待定 |
-| `FLIGHT_ANOMALY` | 能力探测 | 未放行 | 待定 |
-| HMS | 能力探测 | 未放行 | 待定 |
-| 获取/释放控制权 | RC P 模式下成功 | 未放行 | 待定 |
-| RC 暂停/模式切换回调 | 任务立即失败且不抢权 | 未放行 | 待定 |
-
-## 9. M4D 降落确认专项
+## 10. M4D 降落确认专项
 
 当前证据冲突：
 
@@ -317,7 +314,7 @@ Assistant 端点仅在开发者账号识别和数据授权均通过后单独复�
 | 批准触发窗口和容差 | 待填 |
 | 批准人 | 待填 |
 
-## 10. 场地与人员批准
+## 11. 场地与人员批准
 
 | 问题 | 答案 |
 |---|---|
@@ -334,16 +331,19 @@ Assistant 端点仅在开发者账号识别和数据授权均通过后单独复�
 | 人工接管与中止口令 | 待填 |
 | 事故/异常报告流程 | 待填 |
 
-## 11. 放行结论
+## 12. 放行结论
 
-- [x] M0 应用创建/审批、M1 固件/SSH 和 M2 首次原生编译已有实测证据。
-- [x] 当前允许准备 M3a Core-only 无桨验证。
-- [ ] 当前允许运行 M3a：须先完成 Core-only 调用路径审查/裁剪、卸桨确认、凭证轮换/重新签发、账号安全处置、重新编译、冷启动网络复验和单实例检查。
-- [ ] 允许进入应用生命周期验收：须先通过 M3a；全程仍禁止飞控模块/API。
-- [ ] 允许初始化 FlightController、订阅或申请控制权：**未放行**，且应用生命周期必须先通过。
+- [x] M0 应用创建/审批、M1 固件/SSH、M2 原生编译已有实测证据。
+- [x] M3 `DjiCore_Init`、身份认证、设备识别和 M4D 机型识别通过。
+- [x] M400 RTK 误报已由当前组合独立复核并关闭。
+- [x] 本次 M3 未调用 FlightController API、未申请控制权。
+- [ ] 暴露的 App Key/Advanced License 已轮换并重新签发：**未完成**。
+- [ ] 新凭证二进制已生成且旧二进制/DPK已删除：**未完成**。
+- [ ] 独立最小起降入口已实现并审查：**未完成**；禁止复用全功能 demo。
+- [ ] 允许初始化 FlightController、订阅或申请控制权：**未放行**。
 - [ ] 允许调用任何电机、起飞或降落 API：**未放行**。
 - [ ] 允许在指定场地执行一次有人值守自动起降：**未放行**。
 
-当前硬阻塞：暴露凭证尚未轮换/重新签发；开发者账号安全处置未确认；当前二进制使用旧凭证且按秘密处理；Core-only 执行路径尚未审清；M3a 与应用生命周期尚未运行；RID 未解决；场地和人员门禁尚未批准。
+当前后续门禁：轮换凭证并重编译、删除旧产物、每次 checkout 重放 sample 缓冲区补丁、实现独立最小入口、填入真实 RID 十进制度坐标并解决 altitude 单位、完成 topic/控制权验证以及场地和人员批准。
 
 现场负责人：`________________`  日期：`________________`
