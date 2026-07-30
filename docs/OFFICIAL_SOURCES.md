@@ -1,178 +1,152 @@
-# DJI 官方来源与证据记录
+# DJI 官方来源与项目实测证据
 
-调研日期：2026-07-29。在线结论优先使用 DJI 官方开发站和 `dji-sdk` 官方 GitHub 组织；本地厂家资料保留文件名与页码，便于复核。
+调研与实测截止：**2026-07-30 16:10**。本文件严格区分 DJI 官方资料、固定 PSDK 源码、厂家本地资料和本项目实测；项目行为不得写成 DJI 对所有机型/固件的保证。
 
-## 1. 核心结论矩阵
+## 1. 证据优先级
 
-| 结论 | 官方/固定版本证据 | 项目处理 |
-|---|---|---|
-| PSDK 固定版本为 3.16.0 | [PSDK 3.16.0 Release](https://github.com/dji-sdk/Payload-SDK/releases/tag/3.16.0) | 固定 tag 与 commit，不跟随 `master` |
-| 3.15.0 增加 M4D/4TD Pilot 版本 + 妙算 3 支持 | [PSDK 3.15.0 Release](https://github.com/dji-sdk/Payload-SDK/releases/tag/3.15.0) | 首个 MVP 采用 RC/Pilot 形态 |
-| 3.13.0 面向 M4D Dock 版本并暂不支持 Pilot | [PSDK 3.13.0 Release](https://github.com/dji-sdk/Payload-SDK/releases/tag/3.13.0) | 不混用 Dock 与 Pilot 路线；旧组合的 M400 误报已关闭 |
-| M4D 飞控功能需搭配妙算 3 | [DJI 飞行控制教程](https://developer.dji.com/doc/payload-sdk-tutorial/cn/advanced-function/flight-control.html) | 选择妙算 3 本机 PSDK；当前 FlightController 尚未放行 |
-| 妙算 3 使用 AArch64 PSDK 环境 | [妙算 3 开发](https://developer.dji.com/doc/payload-sdk-tutorial/cn/manifold-quick-start/manifold-devlopment.html) | 妙算 3 原生或 Ubuntu 交叉编译；Windows 负责当前 RNDIS 联调 |
-| sample 需要应用凭证 | [运行 Sample](https://developer.dji.com/doc/payload-sdk-tutorial/cn/manifold-quick-start/run-sample-code.html) | 只保留占位模板，不提交真实值 |
-| 妙算应用以 DPK 交付 | [打包 DPK](https://developer.dji.com/doc/payload-sdk-tutorial/cn/manifold-quick-start/build-dpk.html) | 校验 `platform`、应用 ID、版本和静态依赖 |
-| M3 Core 身份/机型证据已通过 | 2026-07-29 固定版本实机日志 | `DjiCore_Init`/认证、`manifold3`、Matrice 4D、`Extension Port`、`V17.02.05.21`；没有调用 FlightController 或申请控制权 |
+1. 当前 M4D/妙算 3 对应的 DJI 官方手册、发布记录和开发文档。
+2. 固定 PSDK 3.16.0 头文件与 sample。
+3. 本项目带时间、版本、返回码和现场边界的可复现实测。
+4. DJI 官方支持书面答复。
+5. 社区材料只用于提出问题，不用于放行。
 
-## 2. 固定源码与运行证据
+出现冲突时记录冲突和停止点，不静默套用相近机型。任何端的源码与妙算 3 不一致时，以妙算 3 真源为准。
 
-### 2.1 版本
+## 2. 官方来源矩阵
 
-- [Payload-SDK tag 3.16.0](https://github.com/dji-sdk/Payload-SDK/tree/3.16.0)
-- Commit：[`9af08536df3671ed77aee02f1f2e4173b0e0f558`](https://github.com/dji-sdk/Payload-SDK/commit/9af08536df3671ed77aee02f1f2e4173b0e0f558)
-- 实机运行版本：`V3.16.0-beta.0-build.2338 Mar 11 2026`
+| 结论 | 证据类型 | 来源 | 项目处理 |
+|---|---|---|---|
+| 固定 PSDK 3.16.0 | 官方 release/tag | [3.16.0 Release](https://github.com/dji-sdk/Payload-SDK/releases/tag/3.16.0) | 固定 tag/commit，不跟随 `master` |
+| 3.15.0 增加 M4D/4TD Pilot + 妙算 3 支持 | 官方 release | [3.15.0 Release](https://github.com/dji-sdk/Payload-SDK/releases/tag/3.15.0) | RC/Pilot 有人值守路线 |
+| M4D 飞控搭配妙算 3 | 官方教程 | [飞行控制](https://developer.dji.com/doc/payload-sdk-tutorial/cn/advanced-function/flight-control.html) | 妙算 3 本机 PSDK |
+| 妙算 3 为 AArch64 开发环境 | 官方教程 | [妙算 3 开发](https://developer.dji.com/doc/payload-sdk-tutorial/cn/manifold-quick-start/manifold-devlopment.html) | 只在妙算 3 编译/运行 |
+| 妙算应用使用 DPK | 官方教程 | [打包 DPK](https://developer.dji.com/doc/payload-sdk-tutorial/cn/manifold-quick-start/build-dpk.html) | 校验平台、应用 ID、版本和依赖 |
+| FlightController 接口 | 固定官方头文件 | [3.16.0 `dji_flight_controller.h`](https://github.com/dji-sdk/Payload-SDK/blob/3.16.0/psdk_lib/include/dji_flight_controller.h) | 普通起飞/降落/确认降落；高风险接口不作常规兜底 |
+| 飞控订阅 topic | 固定官方头文件 | [3.16.0 `dji_fc_subscription.h`](https://github.com/dji-sdk/Payload-SDK/blob/3.16.0/psdk_lib/include/dji_fc_subscription.h) | 支持状态/控制源定义；具体 M4D 支持需实测 |
+| 起降 sample 顺序 | 固定官方 sample | [3.16.0 `test_flight_control.c`](https://github.com/dji-sdk/Payload-SDK/blob/3.16.0/samples/sample_c/module_sample/flight_control/test_flight_control.c) | 仅作接口参考，不直接作为生产状态机 |
+| V17 USB WiFi 芯片范围 | 本地 DJI 厂家发布说明 | `妙算3-厂家工具包/Manifold_3_Release_Notes_cn.pdf` | 采购前确认实际芯片为 `RTL8852BU` / `RTL88X2BU` |
 
-### 2.2 飞控接口
-
-[3.16.0 `dji_flight_controller.h`](https://github.com/dji-sdk/Payload-SDK/blob/3.16.0/psdk_lib/include/dji_flight_controller.h)确认：
-
-- `DjiFlightController_Init(T_DjiFlightControllerRidInfo)`：控制前必须报告正确 RID 信息。
-- `DjiFlightController_ObtainJoystickCtrlAuthority()` / `Release...()`：控制权管理。
-- `DjiFlightController_StartTakeoff()`：地面请求自动起飞。
-- `DjiFlightController_StartLanding()` / `CancelLanding()`：普通降落及取消。
-- `DjiFlightController_StartConfirmLanding()`：通用注释描述约 0.7 m 的确认阶段。
-- `DjiFlightController_StartForceLanding()`：忽略智能降落，官方提示可能导致坠机。
-- `DjiFlightController_EmergencyStopMotor()`：空中使用有坠机风险。
-
-后两项在首个 MVP 禁用。当前所有 FlightController、订阅、控制权、电机和实飞接口均未放行。
-
-### 2.3 数据订阅
-
-[3.16.0 `dji_fc_subscription.h`](https://github.com/dji-sdk/Payload-SDK/blob/3.16.0/psdk_lib/include/dji_fc_subscription.h)确认：
-
-- `STATUS_FLIGHT` 区分电机静止、地面电机旋转和空中。
-- `STATUS_DISPLAYMODE` 提供起飞、自动降落、返航、SDK 控制等模式。
-- `CONTROL_DEVICE` 提供控制权及变更原因。
-- `HEIGHT_FUSION` 没有有效标志，超出传感器有效范围时数值可能锁存。
-- `HOME_POINT_SET_STATUS`、电池、定位和飞行异常 topic 可作预检候选，但须在目标 M4D 固件上验证支持。
-
-### 2.4 官方 C sample 的飞控参考
-
-[3.16.0 `test_flight_control.c`](https://github.com/dji-sdk/Payload-SDK/blob/3.16.0/samples/sample_c/module_sample/flight_control/test_flight_control.c)提供起飞/降落顺序和状态订阅参考，但不能原样实飞：
-
-- 起飞样例检查电机启动、进入空中和起飞模式结束。
-- 普通降落样例在低高度调用确认降落。
-- 控制权回调列出 RC、MSDK、Dock、低电量、边界和 PSDK 丢失等原因。
-- 部分等待循环没有 deadline，数据不变化时可能永久阻塞。
-- 个别布尔条件不能可靠验证预期模式，必须重写。
-- go-home 路径对 M4D 系列使用约 0.5 m 窗口，而通用头文件和普通 landing 路径出现约 0.7 m，须实机解决。
-- sample 会禁用“RC 丢失时执行动作”的行为；有人值守 MVP 不复制该设置。
-
-[C++ command flying sample](https://github.com/dji-sdk/Payload-SDK/blob/3.16.0/samples/sample_c%2B%2B/module_sample/flight_controller/test_flight_controller_command_flying.cpp)只作补充接口证据。它暴露 force landing 和 emergency stop 菜单，不作为代码基线。
-
-### 2.5 manifold3 `main.c` 的 64 字节缺陷
-
-固定文件：
+固定版本：
 
 ```text
-samples/sample_c/platform/linux/manifold3/application/main.c
+Tag:     3.16.0
+Commit:  9af08536df3671ed77aee02f1f2e4173b0e0f558
+Runtime: V3.16.0-beta.0-build.2338 Mar 11 2026
 ```
 
-上游 3.16.0 将缓冲区定义为：
+## 3. 官方源码与项目选择
 
-```c
-#define DJI_SYSTEM_CMD_STR_MAX_SIZE (64)
-```
+### 3.1 FlightController
 
-同文件约第 561 行使用：
+固定头文件提供初始化、获取/释放控制权、普通自动起飞、普通降落、取消/确认降落，以及 force landing、emergency stop 等高风险接口。
 
-```c
-sprintf(systemCmd, "ln -sfrv %s " DJI_LOG_FOLDER_NAME "/latest.log", filePath);
-```
+本项目：
 
-本机实际命令需要 **71 字节**：固定前缀 9 + `filePath` 40 + 空格 1 + `data/logs` 9 + `/latest.log` 11 + NUL 1。Linux Release 构建下，glibc FORTIFY 检测到 64 字节缓冲区溢出并立即 abort：
+- 正常闭环只用普通起飞、普通降落和确认降落。
+- 不用 force landing、空中停桨或自动抢权作常规失败兜底。
+- M6 项目实测约 `0.50 m`、`displayMode=12` 时需要确认降落；这是项目证据，不是官方对所有版本的常量承诺。
+
+### 3.2 数据订阅
+
+官方头文件给出 `STATUS_FLIGHT`、`STATUS_DISPLAYMODE`、`CONTROL_DEVICE`、`HEIGHT_FUSION` 等定义，但没有记录本项目在 M4D DDS v3 路径发现的主线程读取崩溃。
+
+项目强制使用 callback + mutex 快照，禁止 `DjiFcSubscription_GetLatestValueOfTopic()`。M4D topic 支持矩阵来自实测，不外推到其他机型。
+
+### 3.3 RID 注释与 sample 冲突
+
+`dji_flight_controller.h` 对 RID 经纬度的 `rad` 注释与官方 sample 直接填写 `22.542812 / 113.958902` 十进制度不一致。项目采用可执行 sample 语义：`T_DjiFlightControllerRidInfo` 填十进制度。
+
+`POSITION_FUSED` 的经纬度源仍是弧度，自动填入 RID 前做 `rad * 180 / PI`。`altitude` 单位和参考面仍无官方定论；当前整数米传入是未解决实现假设。
+
+## 4. 2026-07-30 项目实测证据
+
+本节不是 DJI 官方承诺。
+
+### 4.1 妙算 3 唯一真源
 
 ```text
-*** buffer overflow detected ***: terminated
+/open_app/DC_M4D_Dev/m5_takeoff_land/main.c
+/open_app/DC_M4D_Dev/m5_takeoff_land/CMakeLists.txt
+main.c.M5_PASSED
+main.c.M6_PASSED
+/open_app/DC_M4D_Dev/run.sh
 ```
 
-abort 发生在 SDK 日志建立前，可能表现为没有 SDK 日志。本项目已验证的本地必要修复：
+数据流为飞控 push → SDK 线程 → 7 个 topic 回调 → `g_snap` mutex 快照 → 主线程 `GetSnapshot()`。启动器设置 `ulimit -n 8192` 并保存 clean/full 双日志。
 
-```c
-#define DJI_SYSTEM_CMD_STR_MAX_SIZE (256)
-```
+Mac 只从妙算 3 拉取后提交 GitHub；Windows 历史副本不是实现证据。
 
-该修改不是上游 tag 原始状态。每次 checkout、fetch、运行 `fetch_psdk.sh` 或替换 SDK 目录后，必须复核并重放 64 → 256 补丁。调试可能崩溃的程序必须使用：
+### 4.2 当前网络
 
-```bash
-stdbuf -o0 -e0 <program> 2>&1 | tee <log-file>
-```
+地面主链路是普通 USB-C/Realtek 扩展坞：`eth0=192.168.8.8`。同时存在 `rndis0=192.168.42.2`（E-Port 内部）和 `l4tbr0=192.168.55.1`。
 
-### 2.6 RID 经纬度证据冲突与项目决策
+旧机身 USB/RNDIS 主链路因 arrest-flying 作废；雷电 5 扩展坞协商失败。上述均为项目硬件实测，不是 DJI 对所有扩展坞的兼容承诺。
 
-固定 3.16.0 有两份相互冲突的官方证据：
+### 4.3 M5 与 M6
 
-- `dji_flight_controller.h` 将 `T_DjiFlightControllerRidInfo.latitude/longitude` 注释为 `unit: rad`；
-- 官方 C sample `test_flight_control.c` 直接赋值：
-
-```c
-T_DjiFlightControllerRidInfo ridInfo = {0};
-ridInfo.latitude = 22.542812;
-ridInfo.longitude = 113.958902;
-ridInfo.altitude = 10;
-```
-
-`22.542812` 若解释为弧度没有物理意义。项目按官方 sample 的可执行实现，将 RID 经纬度作为**十进制度**直接传入，不做度到弧度转换。`22.542812 / 113.958902` 是深圳示例坐标，禁止在任何现场复用；必须使用现场提供并批准的真实坐标。
-
-该决定解决了经纬度单位问题。`altitude` 的单位、参考面、范围和来源在头文件与 sample 中仍无定义，继续作为 FlightController 前置未决项。
-
-### 2.7 M3 实机证据及全功能 demo 偏差
-
-2026-07-29 固定组合输出：
+M5（2026-07-29，实机卸桨）：
 
 ```text
-Payload SDK Version : V3.16.0-beta.0-build.2338 Mar 11 2026
-Identify device : manifold3
-Identify AircraftType = Matrice 4D, MountPosition = Extension Port
-Aircraft version is V17.02.05.21
+TURN_ON_MOTORS code=0x00000000
+flightStatus: 0(STOPED) -> 1(ON_GROUND)
 ```
 
-`DjiCore_Init` 和身份认证通过。本次全功能 demo 还启动了 widget、MOP、Cloud API 等模块，但没有调用任何 `DjiFlightController_*`、没有申请控制权，因此身份、设备、机型、安装位置和版本证据有效。后续起降程序必须使用独立最小入口，不复用该 demo。
+M6（2026-07-30，Assistant 2 模拟器，卸桨）：
 
-旧日志中的 `Matrice 400 RTK` 来自妙算 3 `V01.00.0002` + PSDK `3.13.0-beta` 旧组合；当前妙算 3 `17.00.0101` + PSDK 3.16.0 已独立识别 M4D，误报结论关闭。
+```text
+PREFLIGHT good=5/5
+RESULT=PASS mode=full_takeoff_land
+```
 
-## 3. 本地厂家资料
+M6 证明模拟器完整闭环，不等于物理 M7 放行。
 
-所有文件位于 `妙算3-厂家工具包/`，该目录包含大文件和厂家材料，不提交到 Git。
+### 4.4 模式 C 安全拒绝
 
-### `Manifold_3_Release_Notes_cn.pdf`
+2026-07-30 16:04 室内真机、无 `--sim`：
 
-2026-03-31 记录的参考组合：妙算 3 `V17.00.01.01`、PSDK `V3.16.0`、M4D `V17.00.00.09`、Pilot 2 `V17.0.0.40`、DJI Assistant 2（行业系列）`V2.1.20`。同时记录 Windows 工具、升级顺序、有线固定 IP 重启后可能失效，以及 3.16 的非 root 依赖安装能力。
+```text
+PREFLIGHT sample=1 gps=0 sats=0
+HARD_FAIL
+cleanup: in_air=0 authority_held=0
+```
 
-### `Manifold_3_User_Manual_v1.2_zh-cn.pdf`
+未申请控制权、未发起起飞。该证据只证明 fail-closed 拒绝有效，M7 户外起降未执行。
 
-确认 M4D 专用支架/同轴线安装、固件升级和 DPK 安装管理。Pilot 2 或司空 2 可管理应用，但同一时刻不能运行多个应用；E-Port 只连接适配飞行器；妙算 3 USB-C 可接 USB 3.0 外设但不能直接接电脑。
+## 5. 11 条项目缺陷索引
 
-### `妙算白皮书.pdf`
+完整“症状 / 错误码或日志 / 排查过程 / 规避方案”见 [`SDK_PITFALLS.md`](SDK_PITFALLS.md)。编号固定：
 
-OCR 复核的关键页：
+1. manifold3 sample `sprintf` 写入 64 字节缓冲区溢出。
+2. M4D `BATTERY_INFO` 返回 `0x00000100 NOT_FOUND`。
+3. 主线程 `GetLatestValueOfTopic` 段错误。
+4. 获得 PSDK 控制权时也触发 authority callback。
+5. 机身 USB 触发 arrest-flying，解除需拔线并重启。
+6. `hal_usb_bulk.c:217` 拆卸阶段文件描述符泄漏。
+7. SDK 反初始化顺序产生 `NOT_FOUND` 噪音。
+8. 降落约 0.50 m、`displayMode=12` 等待确认。
+9. 降落期间释放控制权返回 `0x1C00000004`。
+10. Assistant 2 落地时 `gps_level=0`，须显式 `--sim`。
+11. 旧 3/5 预检多数表决不安全，已改为任一样本失败即 hard fail。
 
-- 第 13–16 页：AArch64、Linux Kernel 5.10、JetPack 5.1.3、E-Port/USB-C 与 M4D 供电范围。
-- 第 18–19 页：PSDK 是接口层，DPK 是标准分发形态。
-- 第 37 页：M4D 开发拓扑、USB 虚拟网卡 `192.168.42.120`、先接线再开机、不支持热插拔。
-- 第 42–43 页：M4D SSH 地址及初始登录信息。
-- 第 49–54 页：应用创建、凭证、sample 构建和 DPK 安装。
-- 第 55–63 页：PSDK 目录、AArch64 静态库、Platform/Core/功能模块初始化顺序。
-- 第 74、81–82 页：遥测订阅、基础飞行命令和虚拟摇杆入口。
+这些行为在当前官方资料中没有明确完整描述，必须保留为项目实测边界。
 
-该文件自述为 2026-02-12 V1.0 比赛专用白皮书；最终行为以正式 release、固定 tag 和实机验证为准。
+## 6. 本地厂家资料
 
-### `机载算力白皮书.pdf`
+资料位于 `妙算3-厂家工具包/`，不提交 Git：
 
-主要描述模型训练、转换、分发和 AI 识别；不提供本 MVP 起降控制的具体入口，因此不作为首阶段飞控方案。
+- `Manifold_3_Release_Notes_cn.pdf`：参考组合、升级说明和 USB WiFi 芯片范围。
+- `Manifold_3_User_Manual_v1.2_zh-cn.pdf`：M4D 支架/接线、固件升级、DPK 管理、单应用运行和热插拔限制。
+- `妙算白皮书.pdf`：AArch64、JetPack、SSH、应用凭证、DPK 和 PSDK 初始化。
+- `机载算力白皮书.pdf`：AI 算力路线，不作为飞控入口。
+- `妙算开发文档.docx`：开发资料入口。
 
-### `妙算开发文档.docx`
+## 7. 当前未决项
 
-正文主要指向 DJI PSDK 教程：<https://developer.dji.com/doc/payload-sdk-tutorial/cn/>。
+1. App Key 轮换、Advanced License 重新签发及妙算 3 重编译。
+2. RID `altitude` 单位和参考面。
+3. 遥控器型号和 Pilot 2 App 版本。
+4. `RTL8852BU` / `RTL88X2BU` USB WiFi 的采购与妙算 3 实测。
+5. M7 户外场地、GNSS、建议 ≥80% 电量、拔 USB 并重启、装桨、安全员和现场批准。
+6. `~/.config/autostart/dc-m4d-motor-test.desktop` 的当前状态；16:10 记录未证明存在或已删除，M7 前须在妙算 3 核验并冷启动复查。
 
-## 4. 尚无定论的项目问题
-
-1. `T_DjiFlightControllerRidInfo.altitude` 的单位、参考面、范围和数据来源。
-2. M4D 当前固件组合下普通降落暂停与确认的精确高度、模式和容差。
-3. 候选预检 topic、控制权获取/释放与 RC 接管回调在目标固件上的支持和行为。
-4. 现场最低电量、定位质量、风况、deadline、场地和人员阈值；这些必须由现场负责人批准，不能从 sample 推导。
-
-RID 经纬度单位和当前 Pilot/RC 使用形态已经解决，不再列为未知。在上述剩余问题解决前可以继续文档、独立最小入口设计和离线构建，但不得声称 FlightController、控制权或实飞就绪。
-
-内容基于上述官方资料进行概括和改写，以遵守许可与转载限制；未复制长段原文。
+不得把上述未决项静默改成“已完成”，也不得把 M6 重新写成“未执行”。

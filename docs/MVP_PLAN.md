@@ -1,270 +1,214 @@
 # M4D + 妙算 3 自动起降 MVP 开发计划
 
-> 进度基线：2026-07-29 实测结果优先于此前计划性记录。M0 应用创建/审批、M1 固件/SSH/环境、M2 首次原生编译和 M3 Core 身份/机型验证均已完成。M3 使用全功能 demo 取得了有效的 `DjiCore_Init`、认证、`manifold3`、Matrice 4D 和 `Extension Port` 证据，但没有调用任何 `DjiFlightController_*`、没有申请控制权。下一软件阶段是 M4 独立最小入口；FlightController、订阅、控制权、电机和实飞仍全部未放行。
+> **进度基线（2026-07-30 16:10）**：本记录覆盖 commit `588fa19` 及此前文档。M6 Assistant 2 模拟器完整起飞—悬停—降落闭环已通过；M7 真机户外起降未执行。
 
-## 1. 完成定义
+## 1. MVP 完成定义
 
-MVP 仅在 RC/Pilot 现场有人值守模式下完成一次受控闭环：
+首个物理飞行 MVP 必须同时满足：
 
-1. 妙算 3 上的独立最小 PSDK C 应用初始化成功并持续收到新鲜遥测。
-2. 所有预检通过，操作员针对本次任务显式确认。
-3. 应用获取控制权，调用普通自动起飞。
-4. 遥测确认飞行器进入空中并稳定悬停。
-5. 应用调用普通自动降落，在经 M4D 实机确认的条件下调用确认降落。
-6. 遥测确认落地且电机停止，应用释放控制权并输出完整任务日志。
-7. 任一异常进入可解释失败状态，不调用强制降落或空中停桨。
+1. 独立最小 PSDK C 应用在妙算 3 真源上构建运行。
+2. 必需 topic 通过回调写入互斥锁快照，主线程只读本地副本。
+3. `--full` 任一预检样本失败即 fail-closed，不采用多数表决。
+4. 操作员完成当次检查并给出一次性现场授权。
+5. 应用获取并独立确认 PSDK 控制权。
+6. 普通自动起飞后以新鲜遥测和现场观察确认稳定悬停。
+7. 普通自动降落并在需要时确认降落，随后确认电机停止、释放控制权。
+8. 任一异常进入明确失败状态，不用强制降落、空中停桨或自动抢权兜底。
+9. 全程 RC/Pilot 有人值守，安全员可以随时停止任务。
 
-“API 返回成功”不等于任务成功；“M3 已通过”也不等于 FlightController 或实飞已经验证。
+M6 已证明模拟器闭环；只有 M7 在授权户外场景完成后，才能声称物理飞行 MVP 完成。
 
-## 2. 已确认事实
+## 2. 阶段总览
 
-- 设计基线是 RC/Pilot 现场有人值守，不使用 Dock 3 / 司空 2 无人值守模式。
-- 项目固定 PSDK 3.16.0 / commit `9af08536df3671ed77aee02f1f2e4173b0e0f558`。
-- Payload SDK-妙算3应用 APP ID 为 `191489`，高级 License 状态为 `accepted`。
-- M4D `17.02.0521`、妙算 3 `17.00.0101`、遥控器 `01.64.0820` 均显示最新。
-- M4D 使用单 E-Port；M400 的 `E1/E2/E3 -> .120/.130/.140` 映射不适用。
-- Windows RNDIS 地址为 `192.168.42.1`，妙算 3 为 `192.168.42.120`；TCP/22 与 SSH 已实测通过，ICMP 不响应不能作为失败依据。
-- 妙算 3 是 Jetson Orin NX / AArch64 / Ubuntu 20.04.6 / Linux `5.10.192-tegra` / JetPack 5.1.x，固定工作区 `/open_app/bladehawk`。
-- 项目自带 PSDK 3.16.0 已在妙算 3 原生编译，生成约 2.1 MB AArch64 ELF 与 DPK；`/usr/lib/` 预装 3.12.0 过旧，禁止使用。
-- M3 运行时版本为 `V3.16.0-beta.0-build.2338 Mar 11 2026`，设备为 `manifold3`，飞行器为 `Matrice 4D`，安装位置为 `Extension Port`，飞行器版本为 `V17.02.05.21`；`DjiCore_Init` 和身份认证通过。
-- M3 执行的是含 widget、MOP、Cloud API 等模块的全功能 demo，但没有调用任何 `DjiFlightController_*`、没有申请控制权，因此身份和机型证据有效；该 demo 不作为起降代码基线。
-- 旧组合产生的 M400 RTK 误报已由妙算 3 `17.00.0101` + PSDK 3.16.0 独立识别为 M4D 而关闭。
-- PSDK 通信通道独占；同一时刻只能有一个应用连接飞控。
+| 阶段 | 16:10 状态 | 核心证据/下一门槛 |
+|---|---|---|
+| M0 账号、应用、高级 License | 已完成 | App Key/License 后续仍须轮换 |
+| M1 固件对齐 + SSH | 已完成 | 妙算 3 可达 |
+| M2 AArch64 原生编译 | 已完成 | 编译只在妙算 3 进行 |
+| M3 Core、认证、机型识别 | 已完成 | `DjiCore_Init`、M4D=`1000`、Extension Port=`8` |
+| M5 遥测、控制权、电机启停 | 已完成 | 2026-07-29 实机卸桨通过 |
+| M6 模拟器完整起降闭环 | **已完成** | 2026-07-30 `RESULT=PASS mode=full_takeoff_land` |
+| M7 真机户外起降 | **未执行** | 缺 USB WiFi、户外场地及完整门禁 |
 
-## 3. 当前未放行与未决项
-
-### 3.1 明确未放行
-
-在另行批准前，禁止执行：
-
-- `DjiFlightController_Init` 或其他任何 `DjiFlightController_*`；
-- `DjiFcSubscription_Init` 或 topic 实机订阅；
-- 获取或释放飞控控制权；
-- 任何电机、起飞、降落、返航或参数修改 API；
-- 任何自动实飞。
-
-飞控相关台架操作必须先确认卸除全部桨叶。任一前置失败立即停止，不“先试试看”。
-
-### 3.2 仍需解决
-
-- App Key 与 Advanced License 已暴露，必须完成“轮换/重新签发 → 重编译 → 删除旧二进制和旧 DPK”。
-- RID 经纬度必须使用现场批准的真实十进制度坐标；`altitude` 的单位、参考面、范围和来源仍无定论。
-- M4D 确认降落存在约 0.5 m 与约 0.7 m 的证据差异，必须通过人工基线和现场批准解决。
-- 候选 topic、控制权获取/释放和 RC 暂停/模式切换回调尚未在当前固件上验证。
-- 电量、定位质量、风速、deadline、场地、操作员、安全员和人工接管口令尚未批准。
-- 遥控器具体型号和 Pilot 2 当前 App 版本待补录。
-
-## 4. 设计与环境约束
-
-- 后续起降程序必须是**独立最小入口**，只引入必要 Platform/Core、FlightController 和订阅能力；不得复用全功能 demo。
-- 官方 sample 是接口证据，不是生产实现；固定版本 sample 中的无界循环、布尔条件和危险设置必须逐项审查。
-- Windows 是当前 RNDIS 直接联调主机；macOS 已实测不适用。Ubuntu 22.04 只可作为离线交叉编译环境。
-- 妙算 3 上不能 `apt install`；免 root 依赖必须使用 DJI 官方 `install.py`。
-- 大型 SDK、构建目录和包放 `/open_app`，不占用空间有限的 `/home`。
-- 所有目标机脚本必须使用 LF；出现 `Address already in use` 时先结束残留 PSDK 进程，不得并行反复启动。
-- `osal_socket.c` 写 `/proc/sys/net/core/rmem_*` 在当前权限下可能静默失败；高带宽丢包时优先检查 socket buffer。
-- 使用事件驱动的显式状态机，每个等待都有单调时钟 deadline。
-- 不在控制权丢失后自动反复获取控制权。
-- 不修改 Pilot 中的避障、失联或返航参数，只读取、校验和记录。
-- 首次任务只在原地起降，不发送横向位置或速度命令。
-- 确认降落阈值、容差和数据新鲜度未批准前不设置默认值。
-- 不支持的 topic 或 API 作为能力不满足，不以其他机型行为兜底。
-
-## 5. 固定 sample 必要补丁与崩溃调试
-
-固定 PSDK 3.16.0 文件：
+## 3. 四端开发与归档流程
 
 ```text
-samples/sample_c/platform/linux/manifold3/application/main.c
+妙算 3（192.168.8.8，唯一真源，编译/运行/验证，不做 Git）
+    --pull-->
+Mac（编辑、commit/push，不编译）
+    --push-->
+GitHub（版本归档）
+
+Windows：仅 DJI Assistant 2、固件升级、模拟器；不改代码
 ```
 
-上游原始代码将 `DJI_SYSTEM_CMD_STR_MAX_SIZE` 定义为 64，并用 `sprintf` 生成日志软链接命令。本机实际命令需要 71 字节，Linux Release 构建下会触发 glibc FORTIFY abort：
+- 任何副本与妙算 3 不一致时，以妙算 3 为准。
+- Mac 提交 `m5_takeoff_land/main.c` 或 `CMakeLists.txt` 前，必须从妙算 3 拉取最新版。
+- Windows 的 `m5_takeoff_land/` 是受保护历史副本，不得修改、删除、暂存或提交。
+- 2026-07-29 曾两次误删 Windows 副本；后续不得恢复多端平级真源模式。
+
+## 4. 当前真源与程序架构
+
+### 4.1 真源资产
 
 ```text
-*** buffer overflow detected ***: terminated
+/open_app/DC_M4D_Dev/m5_takeoff_land/main.c
+/open_app/DC_M4D_Dev/m5_takeoff_land/CMakeLists.txt
+/open_app/DC_M4D_Dev/m5_takeoff_land/main.c.M5_PASSED
+/open_app/DC_M4D_Dev/m5_takeoff_land/main.c.M6_PASSED
+/open_app/DC_M4D_Dev/run.sh
 ```
 
-本项目已验证的必要本地补丁：
+`run.sh` 自动设置 `ulimit -n 8192`，生成 `*.clean.log` 与 `*.full.log`。
 
-```c
-#define DJI_SYSTEM_CMD_STR_MAX_SIZE (256)
+### 4.2 回调快照架构
+
+```text
+飞控 push -> SDK 线程 -> 7 个 topic callback -> g_snap（pthread mutex）
+主线程 -> GetSnapshot() -> 本地副本 -> 预检/状态机
 ```
 
-每次 checkout、运行 `fetch_psdk.sh` 或替换 SDK 目录后，必须检查并重放 64 → 256 修改，再构建运行。
+主线程对 SDK 数据接口零调用。禁止 `DjiFcSubscription_GetLatestValueOfTopic()`；M4D 的 `dji_data_subscription_dds_v3` 路径实测在主线程一读即崩。
 
-调试任何可能崩溃的程序必须关闭 stdout/stderr 缓冲，避免 `tee` 前丢失输出：
+### 4.3 参数与安全默认值
+
+- 默认：dry-run，走到获取控制权，不起飞。
+- `--motor-test`：只开关电机，不起飞，不检查 GPS。
+- `--full`：完整起飞、悬停、降落；任何预检样本失败立即 `PREFLIGHT_HARD_FAIL`。
+- `--sim`：显式模拟器模式，只在运行时把 `s_gpsLevelMin` 从默认 `GPS_LEVEL_MIN=4` 降为 `0`。
+- `--lat/--lon/--alt`：手动 RID 数据。
+- `--hover`：悬停时间。
+- `--log`：日志路径。
+
+不得修改 `GPS_LEVEL_MIN`、`BATTERY_PCT_MIN`、`PREFLIGHT_PASS_MIN` 或各类超时；需要调整时先提出具体理由并等待人决定。
+
+## 5. 三种模式与证据边界
+
+### 5.1 模式 A：Assistant 2 模拟器
 
 ```bash
-stdbuf -o0 -e0 ./build/bin/dji_sdk_demo_on_manifold3 2>&1 | tee probe_run.log
+run.sh --full --sim --lat X --lon Y --alt Z --hover 5000
 ```
 
-## 6. RID 决策
-
-PSDK 3.16.0 固定源码有冲突：`dji_flight_controller.h` 注释 RID 经纬度单位为 `rad`，而官方 C sample 直接赋值 `22.542812` / `113.958902`。这些数值若解释为弧度没有物理意义，因此项目采用 sample 的可执行语义：
-
-- `latitude` / `longitude` 使用十进制度，不做度到弧度转换。
-- 深圳示例坐标仅用于说明冲突，禁止复用；必须由现场提供并批准真实坐标。
-- `altitude` 的单位、参考面、范围和数据来源仍待 DJI 官方资料/答复或受控技术验证确认；现场只能批准语义明确后的实际值和来源。
-- 无有效真实坐标或 `altitude` 证据时，拒绝初始化 FlightController。
-
-经纬度单位已经解决，不再列为未知项。
-
-## 7. 凭证与不可提交内容
-
-旧凭证产物只执行：
-
-1. 轮换 App Key、重新签发 Advanced License；
-2. 写入新凭证并重新编译；
-3. 新产物确认生成后删除旧二进制和旧 DPK。
-
-不得为旧凭证产物建立隔离记录、权限记录或哈希台账。真实凭证只进入目标机受控配置或公司秘密系统；Windows 仓库只保留明显占位符，`.gitignore` 不是访问控制。
-
-真实凭证、厂家资料、SDK、构建产物、二进制、DPK、日志、RID/场地坐标和飞行敏感数据均不得提交。最终发布软件 commit 与最终 DPK 哈希只用于发布完整性，不得演变为旧凭证产物台账。
-
-## 8. 遗留代码参考
-
-目标机存在：
+机身 USB 连接 Windows，全部卸桨。用途是飞行逻辑、航线规划、状态机、超时和中止分支。2026-07-30 已通过：
 
 ```text
-~/bladehawk-flight/bladehawk_field_flight.c
+PREFLIGHT good=5/5
+RESULT=PASS mode=full_takeoff_land
 ```
 
-当前事实：约 23 KB、已编译，包含起飞、爬升、悬停、平移、降落状态机和 `SafeAbort`。处理规则：
+模拟器落地时 `gps_level=0`，起飞后为 `5`，落地后重新归零；必须显式 `--sim`，不能自动判断模拟环境。
 
-- 只作设计参考，不直接采用或执行；其平移能力超出首个 MVP。
-- M4 从固定官方接口和项目安全状态机重新实现独立最小入口。
-- `FillUserInfo` 使用 `strncpy` 后没有显式写入结尾 NUL；任何参考实现都必须改为有界复制并保证终止。
+### 5.2 模式 B：真机卸桨电机
 
-## 9. 目标状态机
+```bash
+run.sh --motor-test --lat X --lon Y --alt Z
+```
 
-该状态机属于后续实现目标，不代表当前已放行任何飞控动作。
+机身 USB 拔除并重启，全部卸桨；`X/Y` 使用 Pilot 2 当前真实 WGS-84 十进制度坐标，禁止 sample、GCJ-02 或 BD-09。2026-07-29 已通过：
 
-| 状态 | 允许动作 | 成功条件 | 失败/超时处理 |
-|---|---|---|---|
-| `INIT` | 初始化经批准的模块 | 所有模块返回成功 | 反初始化已成功模块；禁止继续 |
-| `TELEMETRY_READY` | 订阅状态、模式、控制权、定位、电量、HMS | 连续收到时间戳递增数据 | 标记具体 topic；停止任务 |
-| `PREFLIGHT_READY` | 只读校验版本、RID、Home Point、定位、电量、避障、返航、HMS | 所有批准门槛通过 | 保持地面，输出阻塞原因 |
-| `OPERATOR_CONFIRMED` | 接受一次性人工确认 | 与任务 ID、时间和预检快照绑定 | 超时作废 |
-| `AUTHORITY_ACQUIRED` | 注册回调并请求控制权 | API 成功且遥测为 PSDK | 释放资源，任务失败 |
-| `TAKEOFF_REQUESTED` | 调用普通自动起飞一次 | 模式进入起飞或飞行状态变化 | 不重发；人工处置 |
-| `TAKEOFF_ASCENT` | 只监控 | `STATUS_FLIGHT=IN_AIR` 且数据新鲜 | 操作员接管 |
-| `HOVER_VERIFIED` | 不发送位移命令 | 模式、状态、高度/姿态在批准窗口持续指定时长 | 操作员接管 |
-| `LANDING_REQUESTED` | 调用普通降落一次 | 模式进入自动降落 | 不强降；人工处置 |
-| `LANDING_DESCENT` | 监控模式、状态、高度和数据新鲜度 | 到达批准确认条件 | 操作员取消或接管 |
-| `LANDING_CONFIRMED` | 调用确认降落一次 | 飞行器继续受控下降 | 进入失败状态并告警；依据当前模式和新鲜遥测由操作员接管，不重复调用 |
-| `LANDED_MOTORS_STOPPED` | 只监控 | `STATUS_FLIGHT=STOPED` 且目视确认 | 保持地面，记录异常 |
-| `AUTHORITY_RELEASED` | 释放控制权 | API 成功或遥测表明已转移 | 记录，不再次抢权 |
-| `DONE` | 写入任务摘要 | 状态轨迹完整 | 无 |
-| `FAILED` | 停止新控制命令、记录原因、提示人工流程 | 操作员确认现场安全 | 禁止通用自动强降 |
+```text
+TURN_ON_MOTORS code=0x00000000
+flightStatus: 0(STOPED) -> 1(ON_GROUND)
+```
 
-所有超时值在首次实飞评审前写入受版本控制的配置和验收记录，不填写未经验证的默认秒数。
+### 5.3 模式 C：真机户外飞行（M7）
 
-## 10. 遥测与预检候选
+```bash
+run.sh --full --lat <Pilot_2_WGS84纬度> --lon <Pilot_2_WGS84经度> --alt Z
+```
 
-起降闭环最低集合：
+机身 USB 拔除并重启；妙算 3 使用 USB WiFi；完整门禁通过后装桨。**严禁加 `--sim`。**坐标必须来自 Pilot 2 当前 WGS-84 位置，禁止高德/百度 GCJ-02。
 
-- `DJI_FC_SUBSCRIPTION_TOPIC_STATUS_FLIGHT`
-- `DJI_FC_SUBSCRIPTION_TOPIC_STATUS_DISPLAYMODE`
-- `DJI_FC_SUBSCRIPTION_TOPIC_CONTROL_DEVICE`
-- `DJI_FC_SUBSCRIPTION_TOPIC_HEIGHT_FUSION`
+2026-07-30 16:04 室内无 `--sim` 验证在第一个样本 `gps=0 sats=0` 后立即 `HARD_FAIL`，未申请控制权、未发送起飞指令，清理时 `in_air=0 authority_held=0`。只证明安全拒绝路径，M7 仍未执行。
 
-预检候选集合（须在 M4D 上逐项验证支持）：
+## 6. 已完成的技术闭环
 
-- `DJI_FC_SUBSCRIPTION_TOPIC_HOME_POINT_SET_STATUS`
-- `DJI_FC_SUBSCRIPTION_TOPIC_POSITION_FUSED`
-- `DJI_FC_SUBSCRIPTION_TOPIC_GPS_CONTROL_LEVEL` 或目标机型支持的定位健康 topic
-- `DJI_FC_SUBSCRIPTION_TOPIC_BATTERY_INFO` / 单电池信息
-- `DJI_FC_SUBSCRIPTION_TOPIC_FLIGHT_ANOMALY`
-- HMS 管理模块
+### 6.1 Topic 与快照
 
-`HEIGHT_FUSION` 没有有效标志，传感器失效后数值可能锁存。必须结合时间戳和状态上下文，不能以单一高度值确认降落。
+| Topic | 状态 | 用途 |
+|---|---|---|
+| `STATUS_FLIGHT` | 支持 | 起降主判据 |
+| `STATUS_DISPLAYMODE` | 支持 | 模式辅助 |
+| `HEIGHT_FUSION` | 支持 | 仅辅助；地面可为 `-1.00` |
+| `CONTROL_DEVICE` | 支持 | 独立确认控制权 |
+| `POSITION_FUSED` | 支持 | 弧度源，写 RID 前转度 |
+| `GPS_SIGNAL_LEVEL` | 支持 | 真机 `--full` 预检 |
+| `BATTERY_SINGLE_INFO_INDEX1` | 支持 | `batteryCapacityPercent` |
+| `BATTERY_INFO` | 不支持 | `0x00000100 NOT_FOUND` |
 
-## 11. 分阶段任务
+实测枚举：控制权 RC=`0`、MSDK=`1`、PSDK=`4`、DOCK=`5`；飞行状态 STOPED=`0`、ON_GROUND=`1`、IN_AIR=`2`；显示模式 ATTI=`1`、P_GPS=`6`、AUTO_TAKEOFF=`11`、等待确认降落=`12`。
 
-### M0：应用审批与脚手架（已完成）
+### 6.2 控制权与降落
 
-- 固定 PSDK tag/commit，确认 M4D + 妙算 3 支持路径。
-- 创建并获批 Payload SDK-妙算3应用；APP ID `191489`，高级 License 状态 `accepted`。
-- 建立版本、RID、网络和安全门文档。
+- 控制权回调在正常获得 PSDK 时也触发：`curJoystickCtrlAuthority=4`、event=`3(PSDK_REQUEST)`；实现按当前权威分支。
+- 普通降落约 `0.50 m` 进入 `displayMode=12` 时调用 `DjiFlightController_StartConfirmLanding()`。
+- 降落期间释放控制权可能返回 `0x1C00000004`；停止后延迟 2 秒重试。
+- 不把 `HEIGHT_FUSION` 单值当作起降结论；`flightStatus` 为主判据。
 
-### M1：实机信息与环境（主要完成）
+### 6.3 预检 fail-closed 修复
 
-- 固件升级并记录为最新。
-- 确认 RC/Pilot 有人值守、M4D 单 E-Port、Windows RNDIS、TCP/22 与 SSH。
-- 记录妙算 3 系统、工具链、权限、磁盘和工作区。
-- 仍需补录遥控器型号、Pilot 2 App 版本以及场地/人员阈值。
+旧实现允许“5 次中 3 次通过”。该策略可能在 GPS 多径导致 `gps_level` 于 `3/5` 间跳变时放行，已判定为安全设计缺陷。
 
-### M2：固定 SDK 与原生编译（已完成首次编译）
+当前 `--full`：任何一次采样未达 GPS/电量门槛即立即 `PREFLIGHT_HARD_FAIL`，不再等待剩余采样。dry-run 和 `--motor-test` 原本不检查 GPS/电量，行为不变。
 
-- 固定 PSDK 3.16.0 / commit。
-- 将目标改为 `manifold3`，关闭 C++ sample，只构建 `sample_c`。
-- 原生生成 AArch64 ELF 与 DPK。
-- 发现并修复 manifold3 `main.c` 64 字节缓冲区崩溃；每次 checkout/fetch 后必须重放为 256。
-- 仍需完成凭证轮换、重编译和删除旧二进制/DPK。
+11 条完整缺陷与规避方案见 [`SDK_PITFALLS.md`](SDK_PITFALLS.md)。
 
-### M3：Core 身份与机型验证（已完成）
+## 7. M7 实施计划
 
-实测证据：
+### 7.1 网络与场地准备
 
-- PSDK `V3.16.0-beta.0-build.2338 Mar 11 2026`。
-- `DjiCore_Init` 和应用身份认证通过。
-- 设备 `manifold3`、飞行器 Matrice 4D、安装位置 `Extension Port`、飞行器 `V17.02.05.21`。
-- 没有调用任何 `DjiFlightController_*`，没有申请控制权。
-- 全功能 demo 启动了 widget、MOP、Cloud API 等模块；该偏差不影响上述证据，但该 demo 不得成为起降实现基线。
-- M400 误报已关闭。
+- 采购实际芯片为 `RTL8852BU` 或 `RTL88X2BU` 的 USB WiFi，并在妙算 3 验证驱动、供电和连接稳定性。
+- 取得户外授权场地/空域许可，建立禁入区和天气/风况限制。
+- Pilot 2 获取现场 WGS-84 坐标，不使用 GCJ-02/BD-09。
 
-### M4：独立最小入口（下一软件阶段）
+### 7.2 发布与硬件检查
 
-- 从固定官方接口重新建立最小 `main`，不复用全功能 demo。
-- 只引入 MVP 必需模块，删除 widget、MOP、Cloud API、位移、返航、强制降落和急停桨路径。
-- 实现显式状态机、deadline、一次性操作员确认、结构化日志和幂等清理。
-- 将 RID、阈值和 topic 支持保持为“缺失即拒绝启动”，不设默认值。
-- 对遗留代码只参考设计，修复 `FillUserInfo` 的 NUL 终止风险。
-- 完成 AArch64 构建、代码审查和危险 API 静态扫描。
+- App Key 轮换、Advanced License 重新签发，在妙算 3 重编译。
+- Mac 从妙算 3 拉取真源并归档 GitHub；不得使用 Windows 历史源码。
+- 补录遥控器型号、Pilot 2 App 版本。
+- 确认 GNSS/Home Point 持续稳定，电池建议不低于 80%。
+- 飞行器机身 USB 拔除并重启；确认命令无 `--sim`。
+- 检查桨叶、避障、返航、失联动作和人工接管。
 
-M4 当前仅允许设计、编码、静态审查和构建。任何 FlightController、订阅或控制权实机调用必须另行批准并先卸桨。
+### 7.3 人员与授权
 
-### M5：卸桨飞控台架（未放行）
+RC 操作员、安全员、软件观察员和现场负责人全部到位；首次任务只做原地起降，不横移。任何人对继续有异议即停止。
 
-仅在凭证、RID、M4 审查和专项批准全部通过后：
+### 7.4 Autostart 核验
 
-- 初始化 FlightController 和 FC Subscription。
-- 逐项验证 topic 支持、返回码和时间戳新鲜度。
-- 验证控制权获取/释放以及 RC 接管/控制权丢失回调。
-- 控制权丢失后立即失败，不自动抢权。
+最新 16:10 状态未说明 `~/.config/autostart/dc-m4d-motor-test.desktop` 仍存在或已删除。M7 前必须在妙算 3：
 
-本阶段仍禁止所有电机、起飞和降落 API。
+1. 确认该文件不存在；
+2. 在卸桨、RC 在手条件下冷启动；
+3. 观察超过 30 秒，确认无自动获权或电机动作。
 
-### M6：人工飞行基线（未放行）
+不得在无实机证据时写成“已清除”或“当前仍存在”。
 
-- 操作员在同一飞行器、场地和配置下先完成手动起降。
-- 验证 GNSS/RTK、Home Point、避障、返航高度、失联动作和接管方式。
-- 记录普通自动降落暂停高度和 Pilot 提示，解决 0.5/0.7 m 差异。
+## 8. 后续产品开发顺序
 
-### M7：首次自动起降与复验（未放行）
+模拟器不模拟相机、云台或视觉传感器，仅模拟飞行动力学与 GPS：
 
-- 空旷场地划定禁入区，操作员持 RC，安全员独立观察。
-- 现场一次性授权后，只执行原地起飞、稳定悬停、普通降落。
-- 任一异常立即按人工接管流程处理，不让程序自行选择强制动作。
-- 首次复盘通过后才能安排重复；每次都重新预检和授权。
+1. 航线规划、状态机和安全逻辑：模拟器反复迭代。
+2. AI 缺陷识别模型训练/量化：妙算 3 独立供电，无需开飞机。
+3. 相机取流与云台控制：真机地面。
+4. 感知与控制联动：M7 之后的真机户外阶段。
 
-## 12. 失败策略
+感知层与飞行层解耦：
 
-- 任一前置检查失败：停止当前阶段，不“先试试看”。
-- PSDK 端口占用：不并行重试，先查明并结束残留进程。
-- 起飞前失败：不获取控制权，保持地面。
-- 控制权丢失：停止发送命令并记录，由操作员处置。
-- 起飞阶段超时：不假定飞行器状态，不盲目发送降落；操作员接管。
-- 悬停不稳定：操作员接管；程序不发送横向修正。
-- 着陆区不合适：操作员取消降落或手动接管；程序不强制穿越避障。
-- 遥测陈旧或矛盾：停止新控制命令，进入失败并请求人工处置。
-- 低电量、边界或飞控接管：服从飞控安全行为，不抢回控制权。
+```text
+感知模块：图片/视频帧 -> 缺陷坐标 + 类型 + 置信度
+飞行决策：感知结果 + 遥测快照 -> 航点 / 拍照指令 / 告警
+```
 
-## 13. 当前仍需确认的问题
+## 9. 仍未处理
 
-1. 凭证轮换/重新签发、重编译和旧二进制/DPK 删除是否完成？只记录状态，不发送秘密值。
-2. RID 真实十进制度坐标是否由现场批准，`altitude` 单位和参考面是否有证据？
-3. 候选 topic 和控制权行为在当前 M4D 固件上是否支持？
-4. 遥控器具体型号和 Pilot 2 当前版本是什么？
-5. 谁批准电量、风速、定位质量、deadline 和降落确认参数？
-6. 测试场地、操作员、安全员和人工接管口令何时完成审批？
+- App Key 与 Advanced License 轮换、重新签发、重新编译。
+- RID `altitude` 单位与参考面无 DJI 官方定论；当前按整数米传入。
+- 遥控器型号、Pilot 2 App 版本补录。
+- `RTL8852BU` / `RTL88X2BU` USB WiFi 采购和验证。
+- M7 户外场地、GNSS、建议 ≥80% 电量、拔 USB 并重启、装桨、安全员和现场批准。
+
+## 10. 不可提交内容
+
+真实凭证、厂家资料、SDK、构建产物、二进制、DPK、日志、RID/场地坐标和飞行敏感数据不得提交。GitHub 只归档经过妙算 3 真源流程确认的代码和允许公开的文档。
