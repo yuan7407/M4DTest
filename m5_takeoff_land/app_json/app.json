@@ -43,5 +43,7 @@
     "ver_min": "00.00.00.00",
     "ver_max": "99.99.99.99",
     "bin": "../build/bin/m5_takeoff_land",
-    "userconfig": []
+    "userconfig": [
+        "../widget_file"
+    ]
 }

@@ -52,3 +52,7 @@ core.*
 .tmp/
 /.kiro/pet/
 CMakeUserPresets.json
+
+# RID / site coordinates must never be committed
+rid.conf
+**/rid.conf
