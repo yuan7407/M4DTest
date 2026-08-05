@@ -1,0 +1,47 @@
+{
+    "user_app_id": "191489",
+    "firmware_version": "01.00.00.00",
+    "is_ai_rendering": "false",
+    "platform": "manifold3",
+    "name": {
+        "name_cn": "M4D起降验证",
+        "name_en": "m5-takeoff-land",
+        "name_jp": "M4D離着陸検証",
+        "name_fr": "Verification M4D"
+    },
+    "description": {
+        "description_cn": [
+            "Matrice 4D 起降验证应用，运行在妙算 3 上。",
+            "启动后执行遥测订阅与预检；预检不通过立即中止。",
+            "本版本不会自动起飞：起飞动作尚未接入操作员确认入口。",
+            "使用前必须卸除桨叶，并由现场安全负责人批准。"
+        ],
+        "description_en": [
+            "Matrice 4D takeoff and landing validation app running on Manifold 3.",
+            "On start it subscribes telemetry and runs preflight checks, aborting on failure.",
+            "This build never takes off automatically: no operator confirmation entry yet.",
+            "Remove all propellers and obtain site safety approval before use."
+        ],
+        "description_jp": [
+            "Manifold 3 上で動作する Matrice 4D 離着陸検証アプリです。",
+            "起動後にテレメトリ購読と事前点検を行い、失敗時は中止します。",
+            "本ビルドは自動離陸しません。使用前にプロペラを外してください。"
+        ],
+        "description_fr": [
+            "Application de validation de decollage et atterrissage Matrice 4D sur Manifold 3.",
+            "Au demarrage, elle verifie la telemetrie et les controles prevol.",
+            "Cette version ne decolle jamais automatiquement.",
+            "Retirez toutes les helices avant utilisation."
+        ]
+    },
+    "maintainer": {
+        "maintainer_cn": "Envision Design",
+        "maintainer_en": "Envision Design",
+        "maintainer_jp": "Envision Design",
+        "maintainer_fr": "Envision Design"
+    },
+    "ver_min": "00.00.00.00",
+    "ver_max": "99.99.99.99",
+    "bin": "../build/bin/m5_takeoff_land",
+    "userconfig": []
+}
