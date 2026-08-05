@@ -1121,6 +1121,7 @@ static int RunMotorBenchTest(uint32_t runMs, const char *tag)
     uint32_t start, elapsed, lastPrint = 0;
     bool onGroundSeen = false;
     bool aborted = false;
+    bool operatorStopped = false;   /* 操作员主动停止, 与故障区分开 */
     int rc = 0;
 
     LOGK("MOTOR_TEST_START warn=确认桨叶已全部卸除 tag=%s run_ms=%u", tag, runMs);
@@ -1183,7 +1184,7 @@ static int RunMotorBenchTest(uint32_t runMs, const char *tag)
         }
         if (g_wStopReq) {
             LOGK("MOTOR_TEST_ABORT reason=operator_stop_button");
-            aborted = true; break;
+            aborted = true; operatorStopped = true; break;
         }
         if (!IsDataFresh(&s)) {
             LOGK("MOTOR_TEST_ABORT reason=telemetry_stale");
@@ -1221,7 +1222,16 @@ static int RunMotorBenchTest(uint32_t runMs, const char *tag)
         rc = 1;
     }
 
-    LOGK("RESULT=%s mode=%s", (rc == 0) ? "PASS" : "FAIL", tag);
+    /* 操作员主动按停止不是故障, 必须与真正的失败区分, 否则日志会误导复盘。
+     * 三者都用非零返回码, 因为本次测试确实没有跑完整个时长。 */
+    if (rc == 0) {
+        LOGK("RESULT=PASS mode=%s", tag);
+    } else if (operatorStopped) {
+        LOGK("RESULT=ABORTED mode=%s reason=operator_stop_button "
+             "motors_reached_on_ground=%d", tag, onGroundSeen ? 1 : 0);
+    } else {
+        LOGK("RESULT=FAIL mode=%s", tag);
+    }
     return rc;
 }
 
@@ -1747,7 +1757,11 @@ int main(int argc, char **argv)
     memset(&g_snap, 0, sizeof(g_snap));
     memset(&ridInfo, 0, sizeof(ridInfo));
     memset(&firmwareVersion, 0, sizeof(firmwareVersion));
+    /* 必须与 app_json/app.json 的 firmware_version 完全一致, 否则 DPK 装不上。
+     * 每次改动 widget 图标或配置都要提版本: Pilot 会缓存界面配置,
+     * 版本不变时不会重新拉取, 新图标不会生效。 */
     firmwareVersion.majorVersion = 1;
+    firmwareVersion.minorVersion = 1;
 
     pr = ParseArgs(argc, argv, &opt);
     if (pr != 0) {
