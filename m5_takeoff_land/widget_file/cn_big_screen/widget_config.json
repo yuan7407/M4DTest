@@ -469,11 +469,11 @@
   },
   "main_interface": {
     "floating_window": {
-      "is_enable": true
+      "is_enable": false
     },
     "speaker": {
-      "is_enable_tts": true,
-      "is_enable_voice": true
+      "is_enable_tts": false,
+      "is_enable_voice": false
     },
     "widget_list": [
       {
