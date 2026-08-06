@@ -479,7 +479,7 @@
       {
         "widget_index": 0,
         "widget_type": "switch",
-        "widget_name": "武装 (先拨此开关)",
+        "widget_name": "解锁 (先拨此开关)",
         "icon_file_set": {
           "icon_file_name_selected": "icon_arm_on.png",
           "icon_file_name_unselected": "icon_arm_off.png"

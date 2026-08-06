@@ -64,38 +64,48 @@ def octagon(cx, cy, r):
     return pts
 
 
-def make_arm(on):
+# 各语言的图标文字。主标题最多 2 个汉字, 否则 96px 下会看不清。
+TEXT = {
+    "cn_big_screen": {"unlock": "解锁", "motor": "电机", "motor_sub": "测试", "stop": "停"},
+    "en_big_screen": {"unlock": "UNLK", "motor": "MOTOR", "motor_sub": "TEST", "stop": "STOP"},
+}
+
+
+def make_unlock(on, t):
     img = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
     box = [MARGIN, MARGIN, SIZE - MARGIN, SIZE - MARGIN]
+    main = load_font(34 if len(t["unlock"]) <= 2 else 26)
 
     if on:
-        # 已武装: 实心琥珀, 高对比, 一眼看出"当前是危险状态"
+        # 已解锁: 实心琥珀, 高对比, 一眼看出"当前允许动作"
         d.rounded_rectangle(box, radius=18, fill=(255, 176, 0, 255),
                             outline=(255, 214, 102, 255), width=3)
-        centered(d, "武装", load_font(34), (28, 20, 0, 255), dy=-8)
+        centered(d, t["unlock"], main, (28, 20, 0, 255), dy=-8)
         centered(d, "ON", load_font(18), (60, 44, 0, 255), dy=26)
     else:
-        # 未武装: 空心深灰, 视觉上"静默"
+        # 未解锁: 空心深灰, 视觉上"静默"
         d.rounded_rectangle(box, radius=18, fill=(38, 42, 48, 255),
                             outline=(120, 130, 140, 255), width=3)
-        centered(d, "武装", load_font(34), (170, 180, 190, 255), dy=-8)
+        centered(d, t["unlock"], main, (170, 180, 190, 255), dy=-8)
         centered(d, "OFF", load_font(18), (130, 140, 150, 255), dy=26)
     return img
 
 
-def make_motor():
+def make_motor(t):
     img = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
     box = [MARGIN, MARGIN, SIZE - MARGIN, SIZE - MARGIN]
     d.rounded_rectangle(box, radius=18, fill=(0, 122, 204, 255),
                         outline=(102, 187, 255, 255), width=3)
-    centered(d, "电机", load_font(36), (255, 255, 255, 255), dy=-9)
-    centered(d, "测试", load_font(22), (214, 236, 255, 255), dy=25)
+    centered(d, t["motor"], load_font(36 if len(t["motor"]) <= 2 else 22),
+             (255, 255, 255, 255), dy=-9)
+    centered(d, t["motor_sub"], load_font(22 if len(t["motor_sub"]) <= 2 else 18),
+             (214, 236, 255, 255), dy=25)
     return img
 
 
-def make_stop():
+def make_stop(t):
     img = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
     cx = cy = SIZE / 2
@@ -103,7 +113,8 @@ def make_stop():
     d.polygon(octagon(cx, cy, SIZE / 2 - MARGIN), fill=(200, 30, 30, 255),
               outline=(255, 140, 140, 255))
     d.polygon(octagon(cx, cy, SIZE / 2 - MARGIN - 3), outline=(255, 190, 190, 255))
-    centered(d, "停", load_font(50), (255, 255, 255, 255), dy=-2)
+    centered(d, t["stop"], load_font(50 if len(t["stop"]) <= 1 else 24),
+             (255, 255, 255, 255), dy=-2)
     return img
 
 
@@ -112,14 +123,14 @@ def main():
         sys.exit(__doc__)
     root = sys.argv[1]
 
-    icons = {
-        "icon_arm_off.png": make_arm(False),
-        "icon_arm_on.png": make_arm(True),
-        "icon_motor_test.png": make_motor(),
-        "icon_stop.png": make_stop(),
-    }
-
     for lang in ("cn_big_screen", "en_big_screen"):
+        t = TEXT[lang]
+        icons = {
+            "icon_arm_off.png": make_unlock(False, t),
+            "icon_arm_on.png": make_unlock(True, t),
+            "icon_motor_test.png": make_motor(t),
+            "icon_stop.png": make_stop(t),
+        }
         outdir = os.path.join(root, lang)
         os.makedirs(outdir, exist_ok=True)
         for name, img in icons.items():

@@ -1761,7 +1761,7 @@ int main(int argc, char **argv)
      * 每次改动 widget 图标或配置都要提版本: Pilot 会缓存界面配置,
      * 版本不变时不会重新拉取, 新图标不会生效。 */
     firmwareVersion.majorVersion = 1;
-    firmwareVersion.minorVersion = 1;
+    firmwareVersion.minorVersion = 2;
 
     pr = ParseArgs(argc, argv, &opt);
     if (pr != 0) {
