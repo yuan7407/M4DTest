@@ -9,76 +9,37 @@
  * SDK 版本: Payload SDK 3.16.0
  *
  *******************************************************************************
- * 核心架构: 回调式遥测 (push), 而非轮询式 (pull)
+ * 数据流: 回调式 (push), 不是轮询式 (pull)
  *******************************************************************************
- *
- * 【为什么不用 DjiFcSubscription_GetLatestValueOfTopic】
- *
- *   2026-07-29 实测: 在 M4D + 妙算3 + PSDK 3.16.0 上, 从 main() 线程调用
- *   GetLatestValueOfTopic 会导致进程段错误。表现为:
- *     - 订阅本身全部返回成功
- *     - 程序空转 20 秒完全正常
- *     - 一旦开始读取, 几次之内必崩
- *     - gdb 下不稳定复现 (说明涉及内存/线程状态破坏)
- *   已排除的因素: 缓冲区大小、字符串结尾符、时间戳传 NULL、具体某个 topic。
- *
- *   M4D 的订阅传输层是 dji_data_subscription_dds_v3, 与老机型不同。
- *   官方 test_fc_subscription.c 的做法是:
- *     - 需要高频数据时用【回调】: SubscribeTopic(topic, freq, callback)
- *     - 轮询只在 osalHandler->TaskCreate 创建的专用任务里做
- *   本程序采用前者 —— 完全不调用 GetLatestValueOfTopic, 从根上绕开该路径。
- *
- * 【数据流】
  *
  *      飞控 --push--> SDK 线程 --> 各 topic 回调 --> g_snap (互斥锁保护)
  *                                                       |
  *      主线程 --GetSnapshot()--> 本地副本 --> 前置检查/起降判定
  *
- *   主线程只读内存副本, 不碰任何 SDK 数据接口。
- *
- *******************************************************************************
- * 其他已确认的实测事实
- *******************************************************************************
- *
- * 1. 官方 sample 的 main.c 第 561 行 sprintf 缓冲区溢出 (systemCmd[64] 装 71 字节),
- *    Release 构建下启动即 abort。本文件不注册文件日志 console, 不触碰那段代码;
- *    自己的文件日志用 vsnprintf + sizeof, 有长度保护。
- *
- * 2. USER_UTIL_UNUSED 定义在 module_sample 里, 本工程不编译该目录,
- *    统一用标准写法 (void)x;
- *
- * 3. T_DjiReturnCode 在 aarch64 上是 unsigned long, 打印用 %08lX + 强转。
- *
- * 4. M4D 不支持 DJI_FC_SUBSCRIPTION_TOPIC_BATTERY_INFO (返回 0x100 NOT_FOUND),
- *    改用 BATTERY_SINGLE_INFO_INDEX1, 字段为 batteryCapacityPercent。
- *
- * 5. POSITION_FUSED 的经纬度单位是【弧度】, 而 RidInfo 要的是【度】。
- *    dji_flight_controller.h 注释写 "unit: rad" 与官方 sample 实现矛盾,
- *    以 sample 为准 (官方填 22.542812 深圳坐标)。必须做 rad*180/PI 转换。
- *
- * 6. HEIGHT_FUSION 没有有效性标志, 超出传感器范围时数值可能保持不变。
- *    起降完成判定以 flightStatus 为主, 高度只作辅助。
- *
- * 7. 遥控器必须打 N 档 (P 模式) 才能获取控制权。
- *
- * 8. USB 连着电脑时飞机不解锁, 而 SSH 走的正是这条 USB。
- *    真飞 (--full) 必须拔 USB, 此时看不到 stdout, 用 --log 落盘。
- *
- * 9. PSDK 通道独占, 同一时刻只能一个 PSDK 应用连接飞控。
- *
- * 10. stdout 经管道会全缓冲, 崩溃时丢失内容。运行时加 stdbuf -o0 -e0。
+ *   主线程只读内存副本, 对 SDK 数据接口零调用。
+ *   这不是风格选择, 而是绕开一个必崩的路径, 原因见 §八 GetSnapshot()。
  *
  *******************************************************************************
  * 安全设计
  *******************************************************************************
- *   - 默认 dry-run, 真飞必须显式加 --full
+ *   - 默认不飞: 真飞必须显式 --full, 模拟器必须显式 --sim
+ *   - 前置检查 fail-closed: 任一采样不达标立即中止, 不做多数表决 (§十一)
  *   - 所有等待循环有超时, 无无界 while
  *   - 遥测新鲜度用本地单调时钟判断, 数据停止推送即中止
- *   - 控制权丢失回调立即置中止标志, 不自动抢回
+ *   - 控制权丢失只置中止标志, 绝不自动抢回 (§十三)
  *   - 用 CONTROL_DEVICE 独立验证控制权确实在 PSDK 手上, 不只信返回码
- *   - 前置检查不通过直接退出, 不"先试试看"
- *   - 清理顺序: 急停 -> 释放控制权 -> 反初始化 (不可颠倒)
+ *   - 清理顺序: 急停 -> 释放控制权 -> 反初始化, 不可颠倒 (§十四)
  *   - 降落过程不响应 Ctrl+C, 让飞机落完比半路撒手安全
+ *
+ *   安全阈值 (GPS_LEVEL_MIN / BATTERY_PCT_MIN / 各类超时) 集中在 §一。
+ *   不要为了让某次运行通过而改它们。
+ *
+ *******************************************************************************
+ * 关于平台缺陷注释的位置
+ *******************************************************************************
+ *   DJI 官方文档未记载的实测缺陷, 说明就写在受影响的代码旁边, 不堆在这里 ——
+ *   看到那行代码的人才是需要知道的人。全量台账 (11 条) 见
+ *   docs/SDK_PITFALLS.md。
  *******************************************************************************
  */
 
@@ -118,7 +79,10 @@
 
 #define RAD_TO_DEG                  (180.0 / M_PI)
 
-/* 前置检查: 采样 N 次, 至少 M 次通过 (抗单帧噪声) */
+/* 前置检查: 采样 N 次。
+ *   --full     : 任一次不达标立即中止, PASS_MIN 不参与判定 (见 §十一)
+ *   其他模式   : 只要求在地面, N 次里 PASS_MIN 次通过即可 (抗单帧噪声)
+ * 不要把 PASS_MIN 理解成"真飞也可以 3/5 通过" —— 那是已经修掉的安全缺陷。 */
 #define PREFLIGHT_SAMPLES           5
 #define PREFLIGHT_PASS_MIN          3
 #define PREFLIGHT_INTERVAL_MS       500
@@ -180,7 +144,10 @@ typedef struct {
     uint8_t  displayMode;
     bool     displayModeValid;
 
-    float    heightFusion;      /* 相对起飞点, m。无有效性标志, 仅作辅助 */
+    /* 相对起飞点, m。HEIGHT_FUSION 没有有效性标志, 超出传感器范围时数值可能
+     * 保持不变; 地面电机停止时实测为 -1.00, 电机启动后约 0.10。
+     * 因此起降判定一律以 flightStatus 为主, 高度只作辅助。 */
+    float    heightFusion;
     bool     heightValid;
 
     /* 控制权 */
@@ -266,6 +233,15 @@ static char            g_widgetDir[WIDGET_DIR_PATH_MAX] = {0};
 
 /* ===========================================================================
  * 四、工具: 时钟与日志
+ *
+ * 两条与本节格式串直接相关的平台事实:
+ *
+ *   1. T_DjiReturnCode 在 aarch64 上是 unsigned long, 打印必须用 %08lX 并
+ *      显式强转 (unsigned long)。用 %08X 在这个架构上是未定义行为。
+ *
+ *   2. stdout 经管道时是全缓冲的, 崩溃时缓冲区内容全部丢失 —— 而崩溃前的
+ *      最后几行往往正是关键。run.sh 因此用 stdbuf -o0 -e0 启动; 手工运行
+ *      也要加。--full 时机身 USB 已拔除, 看不到屏幕, 必须同时用 --log 落盘。
  * =========================================================================*/
 
 /* 单调时钟。不用累加 sleep 次数 —— 那样会漂移。 */
@@ -379,6 +355,9 @@ static bool ShouldAbort(void)
  * 这些函数由 SDK 的接收线程调用, 每个 topic 一个。
  * 原则: 只做最小工作 —— 校验长度、加锁、拷贝、解锁。不在回调里打日志或做判断,
  *       回调阻塞会影响 SDK 的接收流水线。
+ *
+ * 下面用 (void) x; 抑制未使用参数, 而不是官方 sample 的 USER_UTIL_UNUSED ——
+ * 那个宏定义在 module_sample 里, 本工程不编译该目录 (见 CMakeLists.txt)。
  * =========================================================================*/
 
 /* 回调统一的前置校验: 指针非空且长度足够 */
@@ -521,6 +500,26 @@ static T_DjiReturnCode CbBattery(const uint8_t *data, uint16_t dataSize,
 
 /* ===========================================================================
  * 八、快照读取 (主线程侧)
+ *
+ * 【为什么整个程序不出现 DjiFcSubscription_GetLatestValueOfTopic】
+ *
+ *   2026-07-29 实测: 在 M4D + 妙算 3 + PSDK 3.16.0 上, 从 main() 线程调用
+ *   GetLatestValueOfTopic 会让进程段错误。表现:
+ *     - 订阅本身全部返回成功
+ *     - 订阅后空转 20 秒完全正常
+ *     - 一旦开始读取, 几次之内必崩
+ *     - gdb 下不稳定复现, 说明破坏的是内存/线程状态
+ *
+ *   已逐个排除: 接收缓冲区大小 (换 1KiB 中转仍崩)、字符串结尾符、
+ *   时间戳参数传 NULL、以及"某个特定 topic 有问题"(移除 DISPLAYMODE 后
+ *   崩溃点只是顺移)。同事 2026-07-27 日志里的 munmap_chunk 是同一根因。
+ *
+ *   M4D 的订阅传输层是 dji_data_subscription_dds_v3, 与老机型不同。
+ *   官方 test_fc_subscription.c 的用法是: 高频数据用回调, 轮询只在
+ *   osalHandler->TaskCreate 建的专用任务里做。本程序采用前者, 从根上
+ *   不走那条路径。
+ *
+ *   任何重构如果重新引入这个接口, 都是阻塞问题, 不是风格分歧。
  * =========================================================================*/
 
 /* 取一份一致副本。绝不在主线程调用任何 SDK 数据接口。 */
@@ -637,7 +636,16 @@ static T_DjiReturnCode PrepareSystemEnvironment(void)
         return ret;
     }
 
-    /* 只注册 stdout console。不调用官方的 DjiUser_LocalWriteFsInit (见文件头第 1 条)。 */
+    /* 只注册 stdout console, 刻意不调用官方的 DjiUser_LocalWriteFsInit。
+     *
+     * 原因: manifold3 sample 的 application/main.c 在第 561 行附近用
+     * sprintf 往 systemCmd[64] 拼日志软链接命令, 实际需要 71 字节。
+     * Linux + Release 构建下 glibc FORTIFY 会直接 abort, 而且发生在业务日志
+     * 之前 —— 现象是"启动即退出, 没有任何输出", 极容易被误判成认证失败或
+     * FlightController 初始化失败。本文件不进入那条路径。
+     *
+     * 本程序自己的文件日志走 LogLine(), 用 vsnprintf + sizeof(buf), 从设计上
+     * 不可能溢出。 */
     ret = DjiLogger_AddConsole(&printConsole);
     if (ret != DJI_ERROR_SYSTEM_MODULE_CODE_SUCCESS) {
         LOGK("INIT_FAIL step=add_console code=0x%08lX", (unsigned long) ret);
@@ -762,7 +770,9 @@ static int SubscribeTopics(void)
                      DJI_DATA_SUBSCRIPTION_TOPIC_10_HZ,
                      CbDisplayMode, "STATUS_DISPLAYMODE", false);
 
-    /* M4D 不支持 BATTERY_INFO(0x100 NOT_FOUND), 用单块电池 topic 代替 */
+    /* M4D 不支持 DJI_FC_SUBSCRIPTION_TOPIC_BATTERY_INFO, 订阅返回
+     * 0x00000100 NOT_FOUND。改用单块电池 topic, 字段是 batteryCapacityPercent。
+     * 不要把 BATTERY_INFO 列为 M4D 的硬依赖。 */
     s_batterySubscribed =
         SubscribeOne(DJI_FC_SUBSCRIPTION_TOPIC_BATTERY_SINGLE_INFO_INDEX1,
                      DJI_DATA_SUBSCRIPTION_TOPIC_1_HZ,
@@ -978,10 +988,13 @@ static bool WaitLandFinished(void)
             return true;
         }
 
-        /* M4D 降到约 0.5m 时飞控会请求"确认降落"(遥控器上会有语音和弹窗提示),
-         * 不确认就一直悬停在该高度直到超时。
-         * DISPLAY_MODE 为 FORCE_AUTO_LANDING(15) 表示进入该等待状态。
-         * 这里程序化确认一次, 只发一次避免重复触发。 */
+        /* M4D 降到约 0.50 m 时飞控停止下降, 请求"确认降落"(遥控器上有语音和
+         * 弹窗提示)。不确认就一直悬停在该高度直到本函数超时 —— 官方文档没有
+         * 说明这个行为, 也没给出对应的 displayMode 值。
+         * 实测该等待状态的 displayMode = 12 (下面的字面量就是它)。
+         * 这个机制是为了防止水面、高草等场景误判触地, 所以不能用
+         * StartForceLanding 绕过, 只能确认。
+         * 只发一次, 避免重复触发。 */
         if (!confirmSent && s.displayMode == 12) {
             T_DjiReturnCode cr = DjiFlightController_StartConfirmLanding();
             LOGK("CONFIRM_LANDING code=0x%08lX height=%.2f", (unsigned long) cr, s.heightFusion);
@@ -1148,7 +1161,14 @@ static int RunMotorBenchTest(uint32_t runMs, const char *tag)
     ret = DjiFlightController_SetControlInAttitudeModeEnabled(true);
     LOGK("SET_ATTI_MODE_CONTROL code=0x%08lX", (unsigned long) ret);
 
-    /* 官方注释: Turn on motors when the aircraft is on the ground */
+    /* 官方注释: Turn on motors when the aircraft is on the ground
+     *
+     * 这里返回 0x1D000000C8 时不要重试: 那是 arrest-flying 全局锁, 由机身 USB
+     * 连着电脑触发 (Pilot 2 同步报 0x16200101 "已连接USB")。PSDK 和遥控器同时
+     * 被拦, 说明是整机锁而不是控制权问题。
+     * 解除条件是【拔掉机身 USB 并重启飞行器】—— 只拔线不重启无效, 2026-07-29
+     * 三次对照实验确认 (19:16 连接失败 / 19:19 拔线重启成功 / 19:22 插回失败)。
+     * Assistant 2 模拟器是显式例外, 但仍必须卸桨。 */
     ret = DjiFlightController_TurnOnMotors();
     LOGK("TURN_ON_MOTORS code=0x%08lX", (unsigned long) ret);
     if (ret != DJI_ERROR_SYSTEM_MODULE_CODE_SUCCESS) {
@@ -1802,6 +1822,10 @@ int main(int argc, char **argv)
         LOGK("=====================================================");
     }
 
+    /* "USB已拔除"不是形式要求: 机身 USB 接着电脑时飞控挂 arrest-flying 全局锁,
+     * 电机根本不会转 (见 RunMotorBenchTest 里 TurnOnMotors 处的说明)。
+     * 麻烦的是历史上 SSH 走的正是这条 USB —— 拔了就没有屏幕, 所以真飞必须靠
+     * --log 落盘, 联网改用妙算 3 自己的网卡。 */
     if (opt.fullFlight) {
         LOGK("WARN 真飞模式。确认: 场地空旷 / 遥控器N档 / 安全员在场 / USB已拔除");
     }
@@ -1818,7 +1842,10 @@ int main(int argc, char **argv)
     }
     LOGK("STEP=2 user_info_ready app_id=%s", USER_APP_ID);
 
-    /* ---- 3. Core 初始化与身份认证 ---- */
+    /* ---- 3. Core 初始化与身份认证 ----
+     * PSDK 通道独占: 同一时刻只能有一个 PSDK 应用连接飞控。这里失败或后面
+     * 出现 Address already in use 时, 先确认没有残留进程 (包括 DPK 的
+     * systemd service), 不要并行重试。 */
     ret = DjiCore_Init(&userInfo);
     if (ret != DJI_ERROR_SYSTEM_MODULE_CODE_SUCCESS) {
         LOGK("CORE_INIT_FAIL code=0x%08lX", (unsigned long) ret);
@@ -1894,7 +1921,13 @@ int main(int argc, char **argv)
         LOGK("RID source=manual lat_deg=%.7f lon_deg=%.7f alt_m=%u",
              ridInfo.latitude, ridInfo.longitude, ridInfo.altitude);
     } else {
-        /* 关键转换: 订阅给的是弧度, RidInfo 要的是度 (见文件头第 5 条) */
+        /* 关键转换: POSITION_FUSED 给的是【弧度】, T_DjiFlightControllerRidInfo
+         * 要的是【度】。
+         *
+         * dji_flight_controller.h 对 RID 经纬度标注 "unit: rad", 但官方 sample
+         * 直接填 22.542812 / 113.958902 这样的十进制度深圳坐标 —— 注释与可执行
+         * 代码矛盾。本项目以 sample 的可执行语义为准, 做 rad * 180/PI 转换。
+         * 少了这一步, RID 上报的位置会偏到地球另一侧。 */
         latDeg = snap.latRad * RAD_TO_DEG;
         lonDeg = snap.lonRad * RAD_TO_DEG;
 
@@ -1959,6 +1992,8 @@ int main(int argc, char **argv)
     LOGK("STEP=10 preflight_pass");
 
     /* ---- 11. 获取控制权 ---- */
+    /* 遥控器必须打 N 档 (P 模式) 才可能拿到控制权。其他档位下这里必失败,
+     * 且返回码不会告诉你原因, 所以 hint 直接写进日志。 */
     ret = DjiFlightController_ObtainJoystickCtrlAuthority();
     if (ret != DJI_ERROR_SYSTEM_MODULE_CODE_SUCCESS) {
         LOGK("OBTAIN_AUTHORITY_FAIL code=0x%08lX hint=遥控器需打N档P模式",

@@ -58,7 +58,7 @@ cd /open_app/DC_M4D_Dev/m5_takeoff_land
 | 真机卸桨电机 | `run.sh --motor-test --lat X --lon Y --alt Z` | 拔除并重启 | 卸 |
 | 真机户外飞行（未执行） | `run.sh --full --lat X --lon Y --alt Z` | 拔除并重启 | 装 |
 
-完整前置条件检查表见 [docs/RUN_MODES.md](docs/RUN_MODES.md)。
+完整前置条件检查表见 [docs/OPERATIONS.md](docs/OPERATIONS.md)。
 
 ## 三条铁律
 
@@ -75,15 +75,13 @@ cd /open_app/DC_M4D_Dev/m5_takeoff_land
 
 ## 文档
 
-| | |
+| 什么时候看 | 文档 |
 |---|---|
-| [SDK_PITFALLS](docs/SDK_PITFALLS.md) | 11 条实测缺陷，官方文档一条都没有。**改代码前必读** |
-| [RUN_MODES](docs/RUN_MODES.md) | 三种模式的操作手册与前置检查表 |
-| [SAFETY_CHECKLIST](docs/SAFETY_CHECKLIST.md) | 现场安全清单 |
-| [HARDWARE_ACCEPTANCE](docs/HARDWARE_ACCEPTANCE.md) | 硬件、网络、topic 支持矩阵、实测枚举值 |
-| [MVP_PLAN](docs/MVP_PLAN.md) | 里程碑与开发计划 |
-| [OFFICIAL_SOURCES](docs/OFFICIAL_SOURCES.md) | 官方来源与项目证据台账 |
-| [AGENTS](AGENTS.md) | 四端真源规则与 Agent 约束 |
+| **改代码前**：11 条实测缺陷、M4D topic/枚举/坐标语义、官方来源边界 | [SDK_PITFALLS](docs/SDK_PITFALLS.md) |
+| **要跑一次前**：三种模式操作、前置检查、现场安全、M7 门禁 | [OPERATIONS](docs/OPERATIONS.md) |
+| **接硬件/换网络时**：设备版本、网络方案、目标机环境、厂家资料 | [HARDWARE](docs/HARDWARE.md) |
+| **看进展时**：里程碑证据、后续开发分层、未决项 | [ROADMAP](docs/ROADMAP.md) |
+| **写代码或改文档时**：四端真源规则与 Agent 约束 | [AGENTS](AGENTS.md) |
 
 ## 四端真源
 
