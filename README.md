@@ -100,6 +100,5 @@ cd /open_app/DC_M4D_Dev/m5_takeoff_land
 | **大疆的坑**：11 条实测缺陷、M4D topic/枚举/坐标语义、官方来源边界 | [ISSUES](docs/ISSUES.md) |
 | **要跑一次前**：三种模式操作、前置检查、现场安全 | [OPERATIONS](docs/OPERATIONS.md) |
 | **接硬件/换网络时**：设备版本、网络方案、目标机环境、厂家资料 | [HARDWARE](docs/HARDWARE.md) |
-| **看进展时**：里程碑证据、后续开发分层、未决项 | [ROADMAP](docs/ROADMAP.md) |
-| **写代码或改文档时**：四端真源规则与 Agent 约束 | [AGENTS](AGENTS.md) |
+| **看进展时**：里程碑证据、物理飞行 MVP 的完成定义 | [ROADMAP](docs/ROADMAP.md) |
 

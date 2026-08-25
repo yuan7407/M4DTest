@@ -12,7 +12,6 @@
 
 飞行时妙算 3 不需要联网：它与 Pilot 走 DJI 图传链路，不是 IP 网络（见 [HARDWARE](HARDWARE.md#飞行时妙算-3-不需要联网)）。地面的 `eth0` 网线飞前拔掉，也拿不到 shell —— 所以模式 C 的操作入口只能是遥控器。
 
-启动器参数见 `run.sh --help`。日志双份落盘：`*.clean.log` 复盘用，`*.full.log` 排查 SDK 问题用，两份都要保留，都不进 Git。
 
 ---
 
@@ -118,7 +117,7 @@ run.sh --full --lat <现场Pilot_2_WGS84纬度> --lon <现场Pilot_2_WGS84经度
 
 **严禁加 `--sim`。** 不要在仓库、日志样例或聊天里记录真实受控场地坐标。
 
-### 4.1 Widget
+### 4.1 Widget（遥控器里面的组件和按钮）
 
 代码现状（`main.c`）：
 

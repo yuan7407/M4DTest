@@ -55,6 +55,9 @@ core.*
 /.kiro/pet/
 CMakeUserPresets.json
 
+# Agent 规则只在本机使用, 不进任何远端仓库
+/AGENTS.md
+
 # RID / site coordinates must never be committed
 rid.conf
 **/rid.conf
