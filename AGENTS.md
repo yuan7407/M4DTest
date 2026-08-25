@@ -44,7 +44,9 @@
 /open_app/DC_M4D_Dev/m5_takeoff_land/run.sh
 ```
 
-`m5_takeoff_land/` 是自包含应用包：源码、构建定义、启动器、DPK 清单、Widget 资源和凭证模板都在其内，同事分享以该目录加仓库根的 `docs/`、`scripts/` 为单位。目录内导引见 `m5_takeoff_land/README.md`。
+`m5_takeoff_land/` 是自包含应用包：源码、构建定义、启动器、DPK 清单、Widget 资源和凭证模板都在其内。`docs/` 与 `scripts/` 留在仓库根，它们服务整个项目而不是单个应用，后续相机、云台、AI 模块同样复用。
+
+仓库只有一份 README（根目录）。不要在子目录另建 README —— 之前两份 README 把同一张 topic 矩阵在仓库里复制到六处。新增说明先判断该进 `docs/` 哪一份既有文档。
 
 验证存档：
 
