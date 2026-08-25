@@ -56,9 +56,11 @@ cd /open_app/DC_M4D_Dev/m5_takeoff_land
 |---|---|---|---|
 | Assistant 2 模拟器 | `run.sh --full --sim --lat X --lon Y --alt Z` | 连 Windows | 卸 |
 | 真机卸桨电机 | `run.sh --motor-test --lat X --lon Y --alt Z` | 拔除并重启 | 卸 |
-| 真机户外飞行（未执行） | `run.sh --full --lat X --lon Y --alt Z` | 拔除并重启 | 装 |
+| 真机户外飞行（未执行） | 需从 Pilot Widget 触发，见下 | 拔除并重启 | 装 |
 
 完整前置条件检查表见 [docs/OPERATIONS.md](docs/OPERATIONS.md)。
+
+前两种模式在妙算 3 的 shell 里跑。真机飞行不行：网线飞前就得拔，妙算 3 与外界只剩 DJI 图传链路，拿不到 shell。所以模式 C 必须从遥控器 Pilot 的 Widget 面板触发 —— 而**起飞/降落目前还没接进 Widget**，这是 M7 的首要阻塞项，见 [OPERATIONS 4.1](docs/OPERATIONS.md)。
 
 ## 三条铁律
 
@@ -93,9 +95,11 @@ cd /open_app/DC_M4D_Dev/m5_takeoff_land
 
 ## 待办
 
+- **给 Widget 加起飞/降落触发路径** —— M7 首要阻塞项。
 - 轮换 App Key 与 Advanced License，在妙算 3 重新编译。
-- 采购并验证芯片为 `RTL8852BU` / `RTL88X2BU` 的 USB WiFi 网卡 —— 飞行时拖不了网线。
 - 户外授权场地、GNSS 锁定、建议 80% 以上电量、安全员在场、现场批准。
 - 核验妙算 3 上 `~/.config/autostart/dc-m4d-motor-test.desktop` 不存在，并冷启动复查无自动获权。
+
+完整清单与排序见 [ROADMAP](docs/ROADMAP.md)。
 
 真实凭证、厂家资料、SDK、构建产物、DPK、日志和场地坐标不入库。

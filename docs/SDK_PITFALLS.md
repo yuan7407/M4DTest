@@ -208,6 +208,11 @@ RID `altitude` 的单位和参考面**仍无 DJI 官方定论**，当前按整�
 | M4D 飞控搭配妙算 3 | [飞行控制教程](https://developer.dji.com/doc/payload-sdk-tutorial/cn/advanced-function/flight-control.html) |
 | 妙算 3 为 AArch64 开发环境 | [妙算 3 开发](https://developer.dji.com/doc/payload-sdk-tutorial/cn/manifold-quick-start/manifold-devlopment.html) |
 | 妙算应用用 DPK 分发 | [打包 DPK](https://developer.dji.com/doc/payload-sdk-tutorial/cn/manifold-quick-start/build-dpk.html) |
+| 妙算 3 与 Pilot 走 DJI SDR / 4G 图传链路，非 IP 网络 | [产品概述](https://developer.dji.com/doc/payload-sdk-tutorial/en/manifold-quick-start/manifold-development-introduction/manifold-product-overview.html) |
+| DPK 装好后可在 Pilot 与 FlightHub 2 启停、查状态 | [应用管理](https://developer.dji.com/doc/payload-sdk-tutorial/en/manifold-quick-start/manifold-platform-capabilities/application-management.html) |
+| Widget UI 在 Pilot 上渲染，操作员据此控制动作 | [自定义控件](https://developer.dji.com/doc/payload-sdk-tutorial/en/function-overview/basic-function/custom-widget.html) |
+| 妙算 3 自带 `dji_app_ctl` 管理应用 | [系统工具](https://developer.dji.com/doc/payload-sdk-tutorial/en/manifold-quick-start/manifold-platform-capabilities/system-tools.html) |
+| USB-C 口不支持显示输出；推荐 hub 型号 | [快速上手](https://developer.dji.com/doc/payload-sdk-tutorial/en/manifold-quick-start/quick-demo.html) |
 | FlightController 接口定义 | [`dji_flight_controller.h`](https://github.com/dji-sdk/Payload-SDK/blob/3.16.0/psdk_lib/include/dji_flight_controller.h) |
 | 订阅 topic 定义 | [`dji_fc_subscription.h`](https://github.com/dji-sdk/Payload-SDK/blob/3.16.0/psdk_lib/include/dji_fc_subscription.h) |
 | 起降调用顺序参考 | [`test_flight_control.c`](https://github.com/dji-sdk/Payload-SDK/blob/3.16.0/samples/sample_c/module_sample/flight_control/test_flight_control.c) |

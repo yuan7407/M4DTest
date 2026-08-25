@@ -12,7 +12,8 @@ M0–M7 是本项目自定的阶段标签，与任何软件版本号无关。
 | M3 Core、认证、机型识别 | 已完成 | `DjiCore_Init`、M4D=`1000`、Extension Port=`8` |
 | M5 遥测、控制权、电机启停 | 已完成 | 2026-07-29 实机卸桨，未离地；`TURN_ON_MOTORS code=0x00000000` |
 | M6 模拟器完整起降闭环 | 已完成 | 2026-07-30 Assistant 2，卸桨；`PREFLIGHT good=5/5`、`RESULT=PASS mode=full_takeoff_land` |
-| M7 真机户外起降 | **未执行** | 缺 USB WiFi 与户外场地；门禁见 [OPERATIONS 第 4.1 节](OPERATIONS.md) |
+| M6.5 DPK + Pilot Widget 操作入口 | 部分完成 | 2026-08-05 实机从 Pilot 触发卸桨电机测试成功（同次因图标不可辨误按"立即停止"，已重画图标）；**起飞/降落尚未接入 Widget** |
+| M7 真机户外起降 | **未执行** | 首要阻塞是 Widget 缺起飞/降落触发路径，见 [OPERATIONS 4.1](OPERATIONS.md)；其次是户外场地与门禁 |
 
 没有 M4：早期编号里它是"订阅遥测（只读）"，实际与 M5 一起完成，未单独留证据。
 
@@ -53,11 +54,14 @@ M7 要算完成，以下必须同时成立：
 
 ## 未决项
 
-1. **App Key 轮换、Advanced License 重新签发、妙算 3 重新编译。** 凭证曾在对话中明文出现，这是真阻塞项。
-2. **RID `altitude` 的单位与参考面**无 DJI 官方定论，当前按整数米传入。
-3. **遥控器型号、Pilot 2 App 版本**待补录。
-4. **`RTL8852BU` / `RTL88X2BU` USB WiFi** 采购与妙算 3 实测。
-5. **M7 户外条件**：授权场地、GNSS、建议 ≥80% 电量、拔 USB 并重启、装桨、安全员、现场批准。
-6. **`~/.config/autostart/dc-m4d-motor-test.desktop` 的当前状态**未知，M7 前须在妙算 3 核验并冷启动复查。
+按阻塞程度排序。
+
+1. **给 Widget 加起飞/降落触发路径。** M7 的首要阻塞项。飞行时妙算 3 只有 DJI 图传链路、拿不到 shell，所以 `--full` 必须能从 Pilot 界面触发。保护级别要与电机测试一致：先解锁再动作、一次解锁换一次动作、动作后自动解除武装、空闲不占控制权、随时可停。详见 [OPERATIONS 4.1](OPERATIONS.md)。
+2. **App Key 轮换、Advanced License 重新签发、妙算 3 重新编译。** 凭证曾在对话中明文出现。
+3. **RID `altitude` 的单位与参考面**无 DJI 官方定论，当前按整数米传入。
+4. **M7 户外条件**：授权场地、GNSS、建议 ≥80% 电量、拔 USB 并重启、装桨、安全员、现场批准。
+5. **`~/.config/autostart/dc-m4d-motor-test.desktop` 的当前状态**未知，M7 前须在妙算 3 核验并冷启动复查。
+6. **遥控器型号、Pilot 2 App 版本**待补录。
+7. **USB WiFi（`RTL8852BU` / `RTL88X2BU`）** —— 降级为可选增强，**不是 M7 门禁**。只在需要飞行中交互式 SSH 或应用访问外网时才有意义，见 [HARDWARE](HARDWARE.md#usb-wifi可选增强不是-m7-门禁)。
 
 不得把未决项静默改成"已完成"，也不得把已完成的 M6 重新写成"未执行"。
