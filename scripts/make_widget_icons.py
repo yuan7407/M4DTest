@@ -13,6 +13,14 @@
 
 用法:
     python3 scripts/make_widget_icons.py m5_takeoff_land/widget_file
+
+环境:
+    - 需要 Pillow: python3 -m pip install Pillow
+    - 字体路径是 macOS 的, 所以这是一个 Mac 侧工具, 在妙算 3 上跑不了。
+      图标是构建输入而不是运行产物, 生成后随源码提交即可。
+    - 会直接覆盖目标目录下同名 PNG。
+    - 改完图标记得提 app.json 与 main.c 里的 firmware_version ——
+      版本不变时 Pilot 会用缓存, 新图标不会生效。
 """
 
 import os

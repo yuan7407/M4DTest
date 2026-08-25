@@ -1,4 +1,28 @@
 #!/usr/bin/env bash
+#
+# 校验本地 DJI 凭证头, 并安装到 PSDK sample 树。
+#
+# 用法:
+#   bash scripts/install_psdk_credentials.sh --check-only   只校验, 不复制
+#   bash scripts/install_psdk_credentials.sh                校验并安装 (C sample)
+#   bash scripts/install_psdk_credentials.sh --with-cpp     同时装 C++ sample
+#
+# 为什么需要这一步:
+#   main.c 写的是 #include "dji_sdk_app_info.h", 靠 CMakeLists.txt 里
+#   include_directories(${MANIFOLD3}/application) 解析到 PSDK sample 树里那一份。
+#   所以凭证不是"配置项", 而是编译依赖 —— 跳过这一步会直接找不到头文件。
+#
+# 校验内容:
+#   - 凭证头存在、不是软链接、权限必须是 600
+#   - 六个 USER_* 宏齐全, 没有占位符, APP_ID 全数字且 <=16 字节
+#   - USER_BAUD_RATE 仍是 460800
+#   - PSDK 检出在固定 commit 上
+#   - m5_takeoff_land/app_json/app.json 的 user_app_id 与 USER_APP_ID 一致
+#     (校验的是本项目的 DPK 清单, 不是官方 sample 的 app.json —— 我们从不
+#      构建官方 sample。凭证轮换后忘改这个字段, DPK 会装不上。)
+#
+# 任何一项不通过都不会碰 SDK 里的文件。全程不打印任何密钥值。
+#
 set -Eeuo pipefail
 
 EXPECTED_PSDK_COMMIT="9af08536df3671ed77aee02f1f2e4173b0e0f558"

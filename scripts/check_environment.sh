@@ -1,4 +1,25 @@
 #!/usr/bin/env bash
+#
+# 环境自检。编译或打包卡住时先跑这个, 它会一次列出所有缺失项。
+#
+# 用法:
+#   bash scripts/check_environment.sh host      编辑主机 (Mac 也算, 但会警告不能编译)
+#   bash scripts/check_environment.sh build     编译器 + 固定 PSDK commit + AArch64 静态库
+#   bash scripts/check_environment.sh package   build 全部内容, 再加 DPK 打包依赖
+#
+# 只读, 不安装、不修改任何东西。失败返回 1。
+#
+# 几个判断逻辑值得知道:
+#   - macOS 在 host 档只警告, 在 build/package 档直接失败: 它链接不了 DJI 的
+#     AArch64 静态库, 编译必须在妙算 3 上做。
+#   - 按 uname -m 自动选路: aarch64 用原生 gcc/g++ (妙算 3 就是这条),
+#     x86 才要 aarch64-linux-gnu-* 交叉工具链。
+#   - PSDK 检出必须正好是 commit 9af0853, 不只是"存在"。
+#   - package 档额外要 python3、dpkg-deb、Bash 4+ (官方 build_dpk.sh 用了
+#     mapfile), 并检查凭证头已填好 —— 只报告有无占位符, 不打印任何值。
+#
+# 覆盖路径用环境变量 PSDK_DIR / DJI_CREDENTIALS_FILE。
+#
 set -Eeuo pipefail
 
 MODE="${1:-host}"

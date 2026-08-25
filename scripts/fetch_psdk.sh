@@ -1,4 +1,22 @@
 #!/usr/bin/env bash
+#
+# 拉取固定版本的 DJI Payload SDK。
+#
+# 用法:
+#   bash scripts/fetch_psdk.sh [目标目录]
+#   默认目标目录 vendor/Payload-SDK; 在妙算 3 上一般传
+#   /open_app/DC_M4D_Dev/Payload-SDK
+#
+# 为什么不直接 git clone:
+#   版本必须钉死在 tag 3.16.0 / commit 9af0853。跟随 master 会让"同一份源码
+#   在两台机器上行为不同"这种问题无法排查, 而本项目的 11 条实测缺陷全部是
+#   在这一个 commit 上取证的。
+#   已存在的检出会先校验 commit; 不一致就报错退出, 绝不改动或覆盖它。
+#
+# 注意:
+#   妙算 3 走 4G 时延迟 200-1200ms, clone 很慢。建议在办公机上拉好再 rsync
+#   过去。妙算 3 上没有 curl, 本脚本只用 git。
+#
 set -Eeuo pipefail
 
 PSDK_REPOSITORY="https://github.com/dji-sdk/Payload-SDK.git"

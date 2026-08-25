@@ -6,7 +6,7 @@
 
 | 要找什么 | 去哪 |
 |---|---|
-| SDK 缺陷、M4D topic/枚举/坐标语义、官方来源边界 | [docs/SDK_PITFALLS.md](docs/SDK_PITFALLS.md) |
+| SDK 缺陷、M4D topic/枚举/坐标语义、官方来源边界 | [docs/ISSUES.md](docs/ISSUES.md) |
 | 三种运行模式、前置检查、M7 门禁 | [docs/OPERATIONS.md](docs/OPERATIONS.md) |
 | 设备版本、网络、目标机环境、厂家资料 | [docs/HARDWARE.md](docs/HARDWARE.md) |
 | 里程碑证据、后续开发分层、未决项 | [docs/ROADMAP.md](docs/ROADMAP.md) |
@@ -74,7 +74,7 @@
 - 仓库只有一份 README（根目录）。不要在子目录另建 README —— 之前两份 README 把同一张 topic 矩阵复制到六处。
 - 新增说明先判断该进 `docs/` 哪一份既有文档，不要新建文件。
 - 每个事实只应存在一处，其余位置交叉引用。
-- 平台缺陷的说明写在受影响的代码旁边，不堆在 `main.c` 文件头；全量台账在 `docs/SDK_PITFALLS.md`。
+- 平台缺陷的说明写在受影响的代码旁边，不堆在 `main.c` 文件头；全量台账在 `docs/ISSUES.md`。
 - 不写"覆盖 commit xxx 及此前全部记录"这类记账句子，Git 已经知道。
 
 ## 5. 凭证与提交边界
