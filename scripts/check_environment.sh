@@ -6,7 +6,7 @@ EXPECTED_PSDK_COMMIT="9af08536df3671ed77aee02f1f2e4173b0e0f558"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 PSDK_DIR="${PSDK_DIR:-${ROOT_DIR}/vendor/Payload-SDK}"
-CREDENTIALS_FILE="${DJI_CREDENTIALS_FILE:-${ROOT_DIR}/config/dji_sdk_app_info.h}"
+CREDENTIALS_FILE="${DJI_CREDENTIALS_FILE:-${ROOT_DIR}/m5_takeoff_land/config/dji_sdk_app_info.h}"
 
 failures=0
 warnings=0

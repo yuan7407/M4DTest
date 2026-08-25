@@ -41,7 +41,10 @@
 ```text
 /open_app/DC_M4D_Dev/m5_takeoff_land/main.c
 /open_app/DC_M4D_Dev/m5_takeoff_land/CMakeLists.txt
+/open_app/DC_M4D_Dev/m5_takeoff_land/run.sh
 ```
+
+`m5_takeoff_land/` 是自包含应用包：源码、构建定义、启动器、DPK 清单、Widget 资源和凭证模板都在其内，同事分享以该目录加仓库根的 `docs/`、`scripts/` 为单位。目录内导引见 `m5_takeoff_land/README.md`。
 
 验证存档：
 
@@ -104,7 +107,7 @@ M4D 机身 USB 口空置
 ### A. Assistant 2 模拟器
 
 ```bash
-/open_app/DC_M4D_Dev/run.sh --full --sim --lat X --lon Y --alt Z --hover 5000
+/open_app/DC_M4D_Dev/m5_takeoff_land/run.sh --full --sim --lat X --lon Y --alt Z --hover 5000
 ```
 
 机身 USB 连接 Windows，全部卸桨。`--sim` 显式把运行时 GPS 门槛降为 `0`；不得手工修改默认安全阈值。实测：`PREFLIGHT good=5/5`、`RESULT=PASS mode=full_takeoff_land`。
@@ -112,7 +115,7 @@ M4D 机身 USB 口空置
 ### B. 真机卸桨电机
 
 ```bash
-/open_app/DC_M4D_Dev/run.sh --motor-test --lat X --lon Y --alt Z
+/open_app/DC_M4D_Dev/m5_takeoff_land/run.sh --motor-test --lat X --lon Y --alt Z
 ```
 
 机身 USB 必须拔除且飞行器重启，全部卸桨。`X/Y` 使用 Pilot 2 读取的当前真实 WGS-84 十进制度坐标，禁止 sample、GCJ-02 或 BD-09。实测：`TURN_ON_MOTORS code=0x00000000`，`flightStatus` 从 `0(STOPED)` 变为 `1(ON_GROUND)`。
@@ -120,7 +123,7 @@ M4D 机身 USB 口空置
 ### C. 真机户外飞行（M7，未执行）
 
 ```bash
-/open_app/DC_M4D_Dev/run.sh --full --lat <Pilot_2_WGS84纬度> --lon <Pilot_2_WGS84经度> --alt Z
+/open_app/DC_M4D_Dev/m5_takeoff_land/run.sh --full --lat <Pilot_2_WGS84纬度> --lon <Pilot_2_WGS84经度> --alt Z
 ```
 
 机身 USB 拔除且重启，联网使用 USB WiFi，装桨只可在完整 M7 门禁通过后进行。**严禁添加 `--sim`。**坐标只能使用 Pilot 2 读取的飞行器当前 WGS-84 坐标，禁止使用高德/百度 GCJ-02 坐标。
@@ -129,7 +132,9 @@ M4D 机身 USB 口空置
 
 ## 6. 程序架构硬规则
 
-启动入口：`/open_app/DC_M4D_Dev/run.sh`。启动器执行 `ulimit -n 8192`，生成过滤后的 `*.clean.log` 和完整 `*.full.log`。
+启动入口：`/open_app/DC_M4D_Dev/m5_takeoff_land/run.sh`。启动器执行 `ulimit -n 8192`，生成过滤后的 `*.clean.log` 和完整 `*.full.log`。
+
+启动器不再硬编码 `/open_app/DC_M4D_Dev`：按自身位置探测 `<脚本目录>/build/bin/m5_takeoff_land` 与 `<脚本目录>/m5_takeoff_land/build/bin/m5_takeoff_land`，因此放在应用目录内或其上一级都能工作，妙算 3 上的历史部署位置 `/open_app/DC_M4D_Dev/run.sh` 仍然有效。日志默认落在应用目录的上一级，`M5_BIN` / `M5_LOG_DIR` 可覆盖。日志目录不可写时拒绝启动 —— 真飞拔了 USB，日志是唯一记录。
 
 唯一批准的数据流：
 

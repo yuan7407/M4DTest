@@ -10,7 +10,7 @@
 工作区    /open_app/DC_M4D_Dev
 源码      /open_app/DC_M4D_Dev/m5_takeoff_land/main.c
 构建文件  /open_app/DC_M4D_Dev/m5_takeoff_land/CMakeLists.txt
-启动器    /open_app/DC_M4D_Dev/run.sh
+启动器    /open_app/DC_M4D_Dev/m5_takeoff_land/run.sh
 M5 存档   main.c.M5_PASSED
 M6 存档   main.c.M6_PASSED
 ```
@@ -75,7 +75,7 @@ Mac 只从妙算 3 拉取并提交；Windows 只运行 Assistant 2。Windows 历
 在妙算 3 上：
 
 ```bash
-/open_app/DC_M4D_Dev/run.sh --full --sim --lat X --lon Y --alt Z --hover 5000
+/open_app/DC_M4D_Dev/m5_takeoff_land/run.sh --full --sim --lat X --lon Y --alt Z --hover 5000
 ```
 
 `X/Y/Z` 必须由当次模拟器配置提供，禁止把示例值当真实场地坐标提交。
@@ -117,7 +117,7 @@ Assistant 2 已知行为：落地时 `gps_level=0`，起飞后变为 `5`，落�
 ### 3.3 命令
 
 ```bash
-/open_app/DC_M4D_Dev/run.sh --motor-test --lat X --lon Y --alt Z
+/open_app/DC_M4D_Dev/m5_takeoff_land/run.sh --motor-test --lat X --lon Y --alt Z
 ```
 
 ### 3.4 已验证结果
@@ -173,7 +173,7 @@ flightStatus: 0(STOPED) -> 1(ON_GROUND)
 ### 4.3 命令
 
 ```bash
-/open_app/DC_M4D_Dev/run.sh --full --lat <现场Pilot_2_WGS84纬度> --lon <现场Pilot_2_WGS84经度> --alt Z
+/open_app/DC_M4D_Dev/m5_takeoff_land/run.sh --full --lat <现场Pilot_2_WGS84纬度> --lon <现场Pilot_2_WGS84经度> --alt Z
 ```
 
 **严禁加 `--sim`。**不得在仓库、日志样例或聊天中记录真实受控场地坐标。

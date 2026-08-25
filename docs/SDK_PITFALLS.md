@@ -160,7 +160,7 @@ read ret -1 24 Too many open files
 
 **规避方案**
 
-`/open_app/DC_M4D_Dev/run.sh` 启动时执行：
+`/open_app/DC_M4D_Dev/m5_takeoff_land/run.sh` 启动时执行：
 
 ```bash
 ulimit -n 8192

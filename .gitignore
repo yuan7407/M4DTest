@@ -14,8 +14,10 @@ $RECYCLE.BIN/
 .env
 .env.*
 !.env.example
-config/dji_sdk_app_info.h
-config/*.local.*
+# 凭证头在任意层级都不入库(仓库内、PSDK sample 树内都算)。
+# .example 模板文件名不同, 不受影响。
+dji_sdk_app_info.h
+*.local.*
 *.pem
 *.key
 *.p12

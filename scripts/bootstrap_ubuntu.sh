@@ -1,4 +1,14 @@
 #!/usr/bin/env bash
+#
+# 当前流程不使用本脚本, 保留作为历史记录。
+#
+# 它准备的是 x86 Ubuntu 22.04 交叉编译主机 (gcc-aarch64-linux-gnu)。
+# M2 之后改为在妙算 3 上原生编译, 而妙算 3 是 Ubuntu 20.04 且几乎没有 sudo
+# (只允许 /system/bin/netctl.sh), 所以本脚本在目标机上永远跑不了, 也不需要:
+# cmake 3.16.3 与 gcc 9.4.0 出厂即有, 本项目不需要 apt 安装任何额外包。
+#
+# 编译环境自检请用 scripts/check_environment.sh build。
+#
 set -Eeuo pipefail
 
 MODE="${1:---check-only}"

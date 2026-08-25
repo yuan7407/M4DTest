@@ -110,7 +110,7 @@ M4D 只有单 E-Port，禁止套用 M400 E1/E2/E3 地址。
 ### 3.1 模式 A：模拟器
 
 ```bash
-/open_app/DC_M4D_Dev/run.sh --full --sim --lat X --lon Y --alt Z --hover 5000
+/open_app/DC_M4D_Dev/m5_takeoff_land/run.sh --full --sim --lat X --lon Y --alt Z --hover 5000
 ```
 
 前置条件：Assistant 2 已连接、全部卸桨、RC/操作员在场、明确使用模拟器坐标。实测结果：
@@ -125,7 +125,7 @@ Assistant 2 落地时 `gps_level=0`，起飞后为 `5`，落地后再次归零�
 ### 3.2 模式 B：真机卸桨电机
 
 ```bash
-/open_app/DC_M4D_Dev/run.sh --motor-test --lat X --lon Y --alt Z
+/open_app/DC_M4D_Dev/m5_takeoff_land/run.sh --motor-test --lat X --lon Y --alt Z
 ```
 
 前置条件：全部卸桨；机身 USB 已拔除；飞行器已重启；RC N 档在手；现场已批准；`X/Y` 使用 Pilot 2 当前真实 WGS-84 十进制度坐标，禁止 sample、GCJ-02 或 BD-09。实测：
@@ -138,7 +138,7 @@ flightStatus: 0(STOPED) -> 1(ON_GROUND)
 ### 3.3 模式 C：真机户外飞行（M7）
 
 ```bash
-/open_app/DC_M4D_Dev/run.sh --full --lat <Pilot_2_WGS84纬度> --lon <Pilot_2_WGS84经度> --alt Z
+/open_app/DC_M4D_Dev/m5_takeoff_land/run.sh --full --lat <Pilot_2_WGS84纬度> --lon <Pilot_2_WGS84经度> --alt Z
 ```
 
 - **严禁添加 `--sim`。**
@@ -167,7 +167,7 @@ cleanup: in_air=0 authority_held=0
 构建文件  /open_app/DC_M4D_Dev/m5_takeoff_land/CMakeLists.txt
 M5 存档   main.c.M5_PASSED
 M6 存档   main.c.M6_PASSED
-启动器    /open_app/DC_M4D_Dev/run.sh
+启动器    /open_app/DC_M4D_Dev/m5_takeoff_land/run.sh
 ```
 
 妙算 3 是唯一真源。Mac 提交源码前必须从这里拉取；Windows 历史副本不得用于提交或实现判断。

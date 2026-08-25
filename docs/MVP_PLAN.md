@@ -56,7 +56,7 @@ Windows：仅 DJI Assistant 2、固件升级、模拟器；不改代码
 /open_app/DC_M4D_Dev/m5_takeoff_land/CMakeLists.txt
 /open_app/DC_M4D_Dev/m5_takeoff_land/main.c.M5_PASSED
 /open_app/DC_M4D_Dev/m5_takeoff_land/main.c.M6_PASSED
-/open_app/DC_M4D_Dev/run.sh
+/open_app/DC_M4D_Dev/m5_takeoff_land/run.sh
 ```
 
 `run.sh` 自动设置 `ulimit -n 8192`，生成 `*.clean.log` 与 `*.full.log`。

@@ -5,8 +5,10 @@ EXPECTED_PSDK_COMMIT="9af08536df3671ed77aee02f1f2e4173b0e0f558"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 PSDK_DIR="${PSDK_DIR:-${ROOT_DIR}/vendor/Payload-SDK}"
-CREDENTIALS_FILE="${DJI_CREDENTIALS_FILE:-${ROOT_DIR}/config/dji_sdk_app_info.h}"
-APP_JSON="${DJI_APP_JSON:-${PSDK_DIR}/samples/sample_c/platform/linux/manifold3/app_json/app.json}"
+CREDENTIALS_FILE="${DJI_CREDENTIALS_FILE:-${ROOT_DIR}/m5_takeoff_land/config/dji_sdk_app_info.h}"
+# 校验本项目自己的 DPK 清单, 而不是官方 sample 的 app.json ——
+# 我们从不构建官方 sample, 打包用的是 m5_takeoff_land/app_json/app.json。
+APP_JSON="${DJI_APP_JSON:-${ROOT_DIR}/m5_takeoff_land/app_json/app.json}"
 C_HEADER="${PSDK_DIR}/samples/sample_c/platform/linux/manifold3/application/dji_sdk_app_info.h"
 CPP_HEADER="${PSDK_DIR}/samples/sample_c++/platform/linux/manifold3/application/dji_sdk_app_info.h"
 
@@ -33,8 +35,10 @@ Options:
 
 Optional environment variables:
   PSDK_DIR              Override the Payload-SDK checkout.
-  DJI_CREDENTIALS_FILE  Override the ignored local credential header.
-  DJI_APP_JSON          Override the app.json checked for APP ID consistency.
+  DJI_CREDENTIALS_FILE  Override the ignored local credential header
+                        (default m5_takeoff_land/config/dji_sdk_app_info.h).
+  DJI_APP_JSON          Override the app.json checked for APP ID consistency
+                        (default m5_takeoff_land/app_json/app.json).
 USAGE
 }
 

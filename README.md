@@ -19,6 +19,26 @@ Bladehawk 是 DJI Matrice 4D（M4D）+ 妙算 3 的机载自动化项目。首�
 
 任何副本与妙算 3 不一致时，以妙算 3 为准。Windows 的 `m5_takeoff_land/` 只是受保护历史副本，不得修改、删除、暂存或用于提交；Mac 必须从妙算 3 拉取最新 `main.c` 与 `CMakeLists.txt` 后再单独提交源码。
 
+## 仓库结构
+
+```text
+m5_takeoff_land/          自包含应用包 —— 编译、运行、打包所需的全部自研文件
+├── README.md             依赖安装、编译、运行、改代码前必读（分享给同事看这份）
+├── main.c                全部业务逻辑
+├── CMakeLists.txt        构建定义，PSDK_ROOT 可用 -D 覆盖
+├── run.sh                唯一启动入口
+├── app_json/app.json     DPK 打包清单
+├── widget_file/          Pilot 浮窗控件定义与图标
+└── config/               凭证头模板；真实凭证同目录，gitignored
+
+docs/                     缺陷台账、运行手册、安全清单、验收记录、计划
+scripts/                  拉固定版 PSDK、装凭证、环境自检、生成图标
+vendor/Payload-SDK/       PSDK 3.16.0（gitignored，用 scripts/fetch_psdk.sh 重建）
+妙算3-厂家工具包/          DJI 一手资料（gitignored，不对外分享）
+```
+
+分享 MVP 给同事时给 `m5_takeoff_land/` 加 `docs/` 与 `scripts/`，依赖安装说明在 [`m5_takeoff_land/README.md`](m5_takeoff_land/README.md)。凭证绑定开发者账号，不能共用。
+
 ## 当前里程碑
 
 | 阶段 | 状态 | 证据/停止点 |
@@ -53,7 +73,7 @@ M4D 机身 USB 口保持空置
 
 ## 三种运行模式
 
-所有命令在妙算 3 上由 `/open_app/DC_M4D_Dev/run.sh` 启动。详细前置检查见 [运行模式手册](docs/RUN_MODES.md)。
+所有命令在妙算 3 上由 `/open_app/DC_M4D_Dev/m5_takeoff_land/run.sh` 启动。详细前置检查见 [运行模式手册](docs/RUN_MODES.md)。
 
 ### A. Assistant 2 模拟器（已完成闭环）
 
@@ -87,9 +107,11 @@ run.sh --full --lat <Pilot_2_WGS84纬度> --lon <Pilot_2_WGS84经度> --alt Z
 源码      /open_app/DC_M4D_Dev/m5_takeoff_land/main.c
 M5 存档   main.c.M5_PASSED
 M6 存档   main.c.M6_PASSED
-启动器    /open_app/DC_M4D_Dev/run.sh
+启动器    /open_app/DC_M4D_Dev/m5_takeoff_land/run.sh
 日志      *.clean.log / *.full.log
 ```
+
+启动器按自身位置探测二进制，放在应用目录内或其上一级都能工作，所以妙算 3 上的历史位置 `/open_app/DC_M4D_Dev/run.sh` 仍然有效。日志默认落在应用目录的上一级；`M5_BIN` / `M5_LOG_DIR` 可覆盖。
 
 启动器自动执行 `ulimit -n 8192` 并过滤已知 SDK 噪音。数据流固定为：
 
@@ -135,6 +157,7 @@ M6 存档   main.c.M6_PASSED
 
 ## 文档入口
 
+- [应用包导引：依赖、编译、运行](m5_takeoff_land/README.md)
 - [硬件、网络与验收](docs/HARDWARE_ACCEPTANCE.md)
 - [三模式运行手册](docs/RUN_MODES.md)
 - [SDK 实测缺陷台账](docs/SDK_PITFALLS.md)

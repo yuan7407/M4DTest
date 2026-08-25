@@ -69,7 +69,7 @@ Runtime: V3.16.0-beta.0-build.2338 Mar 11 2026
 /open_app/DC_M4D_Dev/m5_takeoff_land/CMakeLists.txt
 main.c.M5_PASSED
 main.c.M6_PASSED
-/open_app/DC_M4D_Dev/run.sh
+/open_app/DC_M4D_Dev/m5_takeoff_land/run.sh
 ```
 
 数据流为飞控 push → SDK 线程 → 7 个 topic 回调 → `g_snap` mutex 快照 → 主线程 `GetSnapshot()`。启动器设置 `ulimit -n 8192` 并保存 clean/full 双日志。
