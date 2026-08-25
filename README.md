@@ -1,4 +1,6 @@
-# Bladehawk
+# bladehawk
+
+无人机全自动巡检控制研发。
 
 DJI Matrice 4D + 妙算 3 的机载自动化项目。首个 MVP 是可中止、RC 有人值守的起飞—悬停—降落闭环。
 
