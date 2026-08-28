@@ -36,6 +36,36 @@ M0–M7 是本项目自定的阶段标签，与任何软件版本号无关。
 
 只在妙算 3 上编译和运行。macOS 和 x86 都不能链接 DJI 的 AArch64 静态库。
 
+**0. 登录妙算 3**：
+
+```bash
+ssh dji@192.168.8.8
+```
+
+`192.168.8.8` 是妙算 3 经 USB-C 扩展坞的 `eth0`，唯一稳定的开发链路：机身 USB 全程空置所以不触发 arrest-flying，扩展坞还能独立给妙算 3 供电，飞机不开机也能连。另两张网卡和已作废的机身 RNDIS 路径见 [HARDWARE](docs/HARDWARE.md)。
+
+想省掉每次敲 IP，在 `~/.ssh/config` 里加别名，之后 `ssh m3` 就行：
+
+```text
+Host m3
+    HostName 192.168.8.8
+    User dji
+    IdentityFile ~/.ssh/id_ed25519_manifold3
+    IdentitiesOnly yes
+    ServerAliveInterval 30
+    ServerAliveCountMax 3
+```
+
+那两个 `ServerAlive*` 别省：编译或长时间运行时链路会静默中断，没有心跳的话会话会挂住，而你以为还连着。
+
+首次登录用设备口令，随后 `ssh-copy-id -i ~/.ssh/id_ed25519_manifold3 dji@192.168.8.8` 换成密钥。**口令不要写进仓库。**
+
+取回妙算 3 上的源码：
+
+```bash
+scp dji@192.168.8.8:/open_app/DC_M4D_Dev/m5_takeoff_land/main.c m5_takeoff_land/
+```
+
 **1. PSDK 3.16.0**，固定 commit `9af08536df3671ed77aee02f1f2e4173b0e0f558`，不要用 `/usr/lib/` 里预装的 3.12.0：
 
 ```bash
